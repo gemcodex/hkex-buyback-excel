@@ -1,7 +1,7 @@
 {
-  "name": "港股回購監察｜HKEX 主板即時股價與市值",
+  "name": "港股回購監察｜HKEX 主板中文 Excel",
   "short_name": "港股回購",
-  "description": "專為香港投資者打造的港交所官方主板股份回購監察、即時股價與市值對照及中文 Excel 匯出工具",
+  "description": "專門監察香港聯交所主板股份回購，按不同日期直接於頁面產生 6 分頁繁體中文回購 Excel。",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

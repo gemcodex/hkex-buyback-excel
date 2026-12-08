@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import re
 import time
 from collections import Counter
@@ -174,6 +175,12 @@ class BuybackRecord:
         }
 
 
+def _json_safe_cell(val: Any) -> Any:
+    if isinstance(val, float) and not math.isfinite(val):
+        return None
+    return val
+
+
 @dataclass
 class BuybackReportResult:
     """Complete parsed & analyzed HKEX daily buyback report."""
@@ -224,7 +231,13 @@ class BuybackReportResult:
             "date_distribution": self.date_distribution,
             "currency_totals": self.currency_totals,
             "qa": self.qa,
+            "analysis_headers": ANALYSIS_HEADERS,
             "records": [r.to_dict() for r in self.target_records],
+            "sorted_by_pct_records": [r.to_dict() for r in self.sorted_by_pct],
+            "sorted_by_amount_records": [r.to_dict() for r in self.sorted_by_amount],
+            "official_rows": [[_json_safe_cell(v) for v in row] for row in self.official_rows],
+            "mapping_rows": [list(row) for row in build_mapping_rows(self, price_decimals=2)],
+            "source_rows": [[k, _json_safe_cell(v)] for k, v in build_source_rows(self)],
             "late_records": [r.to_dict() for r in self.late_records],
         }
 
@@ -666,6 +679,80 @@ def fetch_and_analyze_report(publish_date: Optional[str] = None) -> BuybackRepor
     return parse_official_xls(raw_bytes=raw_bytes, publish_date=publish_date, source_url=url)
 
 
+def build_mapping_rows(
+    report: BuybackReportResult,
+    price_decimals: int = 2,
+) -> List[Tuple[str, str, str, str]]:
+    """Build Sheet 5 (欄位翻譯對照) rows shared by API and XLSX export."""
+    gap_note = (
+        "未匹配時保留英文；本輪未有缺口"
+        if report.qa["missing_zh_names"] == 0
+        else f"未匹配時保留英文；本輪缺口{report.qa['missing_zh_names']}筆"
+    )
+    price_note = (
+        "原幣每股最高價（畫面固定顯示兩位小數，保留底層精度）"
+        if price_decimals == 2
+        else "原幣每股最高價"
+    )
+    low_price_note = (
+        "原幣每股最低價（畫面固定顯示兩位小數，保留底層精度）"
+        if price_decimals == 2
+        else "原幣每股最低價"
+    )
+    return [
+        ("A", "累計回購佔授權決議日已發行股本比例", "N欄", "官方百分比除以100後以百分比格式顯示"),
+        ("B", "五位文字股號", "B欄", "固定五位文字股號"),
+        ("C", "官方核實繁體中文公司名稱", "官方繁中證券名單", gap_note),
+        ("D", "回購總代價原幣", "H欄", "按原幣保存精度；畫面以整數千位分隔顯示"),
+        ("E", "回購股數", "E欄", "當筆回購股數，不按股號去重"),
+        ("F", "最高價", "F欄", price_note),
+        ("G", "最低價", "G欄", low_price_note),
+        ("H", "幣種", "F／G／H欄貨幣前綴", "HKD、RMB或其他原幣"),
+        ("I", "方式", "I欄", "官方回購方式"),
+        ("J", "擬註銷", "K欄", "多筆同公司同幣種時，官方只在最後一筆顯示彙總"),
+        ("K", "庫存股", "L欄", "多筆同公司同幣種時，官方只在最後一筆顯示彙總"),
+        ("L", "授權下累計回購股數", "M欄", "授權下累計回購股數"),
+        ("M", "證券類別", "C欄", "證券類別"),
+    ]
+
+
+def build_source_rows(report: BuybackReportResult) -> List[Tuple[str, Any]]:
+    """Build Sheet 6 (來源與說明) rows shared by API and XLSX export."""
+    source_rows: List[Tuple[str, Any]] = [
+        ("官方來源", report.source_url),
+        ("登載日", report.publish_date),
+        ("目標交易日", report.target_trading_date),
+        ("官方原始檔大小（bytes）", len(report.raw_bytes)),
+        ("官方原始檔SHA256", report.sha256),
+        ("官方全部資料列", len(report.all_records)),
+        ("目標交易日紀錄", len(report.target_records)),
+        ("目標交易日唯一股號", len({r.code for r in report.target_records})),
+        ("補報紀錄", len(report.late_records)),
+        ("日期分布", json.dumps(report.date_distribution, ensure_ascii=False, separators=(",", ":"))),
+    ]
+
+    # Currency totals rows (always show HKD, RMB if present, plus any other currencies)
+    for curr, stats in report.currency_totals.items():
+        source_rows.append((f"{curr}回購總代價", stats["total_amount"]))
+        source_rows.append((f"{curr}回購股數", stats["total_shares"]))
+
+    source_rows.extend(
+        [
+            ("繁中名稱缺口", report.qa["missing_zh_names"]),
+            ("最高價≥最低價異常", report.qa["high_lt_low_errors"]),
+            ("VWAP範圍例外", report.qa["vwap_exception_count"]),
+            ("VWAP例外說明", report.qa["vwap_exception_notes"]),
+            ("註銷＋庫存核對失敗", report.qa["cancel_treasury_failed"]),
+            ("註銷＋庫存可核對紀錄", report.qa["cancel_treasury_checkable"]),
+            ("註銷／庫存空白紀錄", report.qa["cancel_treasury_blank"]),
+            ("百分比格式異常", report.qa["pct_format_anomaly"]),
+            ("分析表欄數", "A:M共13欄；N/O永久取消"),
+            ("補報處理", "官方原始資料完整保留；前三張分析表只納入目標交易日。"),
+        ]
+    )
+    return source_rows
+
+
 def export_analysis_xlsx(
     report: BuybackReportResult,
     price_decimals: int = 2,
@@ -811,36 +898,7 @@ def export_analysis_xlsx(
         cell.fill = navy_fill
         cell.alignment = Alignment(horizontal="center", vertical="center")
 
-    gap_note = (
-        "未匹配時保留英文；本輪未有缺口"
-        if report.qa["missing_zh_names"] == 0
-        else f"未匹配時保留英文；本輪缺口{report.qa['missing_zh_names']}筆"
-    )
-    price_note = (
-        "原幣每股最高價（畫面固定顯示兩位小數，保留底層精度）"
-        if price_decimals == 2
-        else "原幣每股最高價"
-    )
-    low_price_note = (
-        "原幣每股最低價（畫面固定顯示兩位小數，保留底層精度）"
-        if price_decimals == 2
-        else "原幣每股最低價"
-    )
-    mapping_rows = [
-        ("A", "累計回購佔授權決議日已發行股本比例", "N欄", "官方百分比除以100後以百分比格式顯示"),
-        ("B", "五位文字股號", "B欄", "固定五位文字股號"),
-        ("C", "官方核實繁體中文公司名稱", "官方繁中證券名單", gap_note),
-        ("D", "回購總代價原幣", "H欄", "按原幣保存精度；畫面以整數千位分隔顯示"),
-        ("E", "回購股數", "E欄", "當筆回購股數，不按股號去重"),
-        ("F", "最高價", "F欄", price_note),
-        ("G", "最低價", "G欄", low_price_note),
-        ("H", "幣種", "F／G／H欄貨幣前綴", "HKD、RMB或其他原幣"),
-        ("I", "方式", "I欄", "官方回購方式"),
-        ("J", "擬註銷", "K欄", "多筆同公司同幣種時，官方只在最後一筆顯示彙總"),
-        ("K", "庫存股", "L欄", "多筆同公司同幣種時，官方只在最後一筆顯示彙總"),
-        ("L", "授權下累計回購股數", "M欄", "授權下累計回購股數"),
-        ("M", "證券類別", "C欄", "證券類別"),
-    ]
+    mapping_rows = build_mapping_rows(report, price_decimals=price_decimals)
     for offset, row_tuple in enumerate(mapping_rows):
         r_num = 6 + offset
         for c_idx, val in enumerate(row_tuple, start=1):
@@ -865,38 +923,7 @@ def export_analysis_xlsx(
         cell.fill = navy_fill
         cell.alignment = Alignment(horizontal="center")
 
-    source_rows: List[Tuple[str, Any]] = [
-        ("官方來源", report.source_url),
-        ("登載日", report.publish_date),
-        ("目標交易日", report.target_trading_date),
-        ("官方原始檔大小（bytes）", len(report.raw_bytes)),
-        ("官方原始檔SHA256", report.sha256),
-        ("官方全部資料列", len(report.all_records)),
-        ("目標交易日紀錄", len(report.target_records)),
-        ("目標交易日唯一股號", len({r.code for r in report.target_records})),
-        ("補報紀錄", len(report.late_records)),
-        ("日期分布", json.dumps(report.date_distribution, ensure_ascii=False, separators=(",", ":"))),
-    ]
-
-    # Currency totals rows (always show HKD, RMB if present, plus any other currencies)
-    for curr, stats in report.currency_totals.items():
-        source_rows.append((f"{curr}回購總代價", stats["total_amount"]))
-        source_rows.append((f"{curr}回購股數", stats["total_shares"]))
-
-    source_rows.extend(
-        [
-            ("繁中名稱缺口", report.qa["missing_zh_names"]),
-            ("最高價≥最低價異常", report.qa["high_lt_low_errors"]),
-            ("VWAP範圍例外", report.qa["vwap_exception_count"]),
-            ("VWAP例外說明", report.qa["vwap_exception_notes"]),
-            ("註銷＋庫存核對失敗", report.qa["cancel_treasury_failed"]),
-            ("註銷＋庫存可核對紀錄", report.qa["cancel_treasury_checkable"]),
-            ("註銷／庫存空白紀錄", report.qa["cancel_treasury_blank"]),
-            ("百分比格式異常", report.qa["pct_format_anomaly"]),
-            ("分析表欄數", "A:M共13欄；N/O永久取消"),
-            ("補報處理", "官方原始資料完整保留；前三張分析表只納入目標交易日。"),
-        ]
-    )
+    source_rows = build_source_rows(report)
 
     for offset, (k, v) in enumerate(source_rows):
         r_num = 6 + offset

@@ -1,5 +1,12 @@
-const CACHE_NAME = "hkex-buyback-pwa-v3";
-const SHELL_ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "hkex-buyback-pwa-v4";
+const SHELL_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css?v=4",
+  "./app.js?v=4",
+  "./manifest.json",
+  "./icon.svg",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -20,12 +27,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) {
-    // Let cross-origin live quote APIs (qt.gtimg.cn, FX API) hit network directly
-    return;
-  }
+  if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/__auth/") || url.pathname.startsWith("/go/")) return;
-  // Network-first for app shell and buyback data, fallback to cache offline
+
+  // Network-first with cache fallback so deployed PWA UI updates take effect immediately
   event.respondWith(
     fetch(event.request)
       .then((res) => {
@@ -35,6 +40,6 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });

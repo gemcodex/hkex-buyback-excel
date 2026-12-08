@@ -2,9 +2,9 @@
 <html lang="zh-Hant-HK">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>港股回購監察｜HKEX 主板即時股價與市值</title>
-  <meta name="description" content="監察香港聯交所主板每日股份回購，整合即時股價、即時市值、回購佔市值比例，並一鍵匯出標準 6 分頁繁體中文 Excel。" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+  <title>港股回購監察｜港交所主板中文 Excel</title>
+  <meta name="description" content="專門監察香港聯交所主板股份回購，按不同日期直接於頁面產生 6 分頁繁體中文回購 Excel。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="港股回購" />
@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -24,16 +24,15 @@
         </h1>
         <div class="header-actions">
           <a href="https://gemcodex.github.io/oil-research/" class="icon-btn link-btn" title="前往石油與天然氣研究模型">油企模型 ↗</a>
-          <button id="btn-qa" class="icon-btn" type="button" title="來源與核對">核對</button>
           <button id="btn-theme" class="icon-btn" type="button" title="切換深淺色">外觀</button>
-          <button id="btn-refresh" class="icon-btn" type="button" title="重新抓取報告與即時股價">更新</button>
+          <button id="btn-refresh" class="icon-btn" type="button" title="重新抓取">更新</button>
         </div>
       </div>
     </header>
 
-    <main class="main-content">
-      <!-- Date selector panel -->
-      <section class="date-panel" aria-label="回購報告日期">
+    <section class="control-deck" aria-label="日期與工作表切換">
+      <!-- Date selector bar -->
+      <div class="date-panel" aria-label="回購報告日期">
         <div class="date-panel-top">
           <div class="date-meta" id="date-meta">正在偵測港交所最新登載日…</div>
           <div class="date-picker-wrap">
@@ -41,125 +40,45 @@
           </div>
         </div>
         <div class="date-pills" id="date-pills"></div>
-      </section>
-
-      <!-- Live Stock Price & Market Cap Status Strip -->
-      <section class="live-quote-bar" id="live-quote-bar" aria-label="即時股價與市值更新狀態">
-        <div class="live-quote-left">
-          <span class="live-dot loading" id="live-dot"></span>
-          <span class="live-status-text tabular" id="live-status-text">正在連線即時股價與市值接口…</span>
-        </div>
-        <div class="live-quote-actions">
-          <label class="auto-toggle" title="每 60 秒自動刷新即時股價與市值">
-            <input type="checkbox" id="chk-auto-quote" checked />
-            <span>自動更新</span>
-          </label>
-          <button id="btn-quote-refresh" class="mini-btn" type="button">刷新股價</button>
-        </div>
-      </section>
-
-      <!-- Summary 2x2 Grid -->
-      <section class="summary-grid" id="summary-grid" aria-label="當日回購統計">
-        <div class="stat-card">
-          <div class="stat-label"><span>港元回購總額</span><span id="hkd-count" class="tabular">—</span></div>
-          <div class="stat-value tabular" id="hkd-total">—</div>
-          <div class="stat-sub tabular" id="hkd-shares">載入中…</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label"><span>人民幣回購總額</span><span id="rmb-count" class="tabular">—</span></div>
-          <div class="stat-value tabular" id="rmb-total">—</div>
-          <div class="stat-sub tabular" id="rmb-shares">載入中…</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label"><span>回購公司即時總市值</span><span id="target-date-badge" class="tabular">—</span></div>
-          <div class="stat-value tabular" id="live-mcap-sum">—</div>
-          <div class="stat-sub tabular" id="unique-codes">—</div>
-        </div>
-        <div class="stat-card clickable" id="qa-card" role="button" tabindex="0">
-          <div class="stat-label">
-            <span>官方核對與補報</span>
-            <span class="qa-dot ok" id="qa-dot"></span>
-          </div>
-          <div class="stat-value tabular" id="qa-status">—</div>
-          <div class="stat-sub" id="late-count">點按查看來源與說明</div>
-        </div>
-      </section>
-
-      <!-- 4-Sheet Segmented Control -->
-      <div class="segmented seg-4" role="tablist" aria-label="排序方式">
-        <button class="seg-btn active" data-tab="amount" role="tab" aria-selected="true">按原幣金額</button>
-        <button class="seg-btn" data-tab="mcap_pct" role="tab" aria-selected="false">按佔市值比</button>
-        <button class="seg-btn" data-tab="pct" role="tab" aria-selected="false">按累計比例</button>
-        <button class="seg-btn" data-tab="raw" role="tab" aria-selected="false">完整資料</button>
       </div>
 
-      <!-- Search & Currency Filter -->
-      <section class="filter-bar" aria-label="搜尋與篩選">
+      <!-- 6-Sheet Tabs Bar -->
+      <nav class="sheet-tabs" id="sheet-tabs" role="tablist" aria-label="Excel 工作表分頁">
+        <button class="sheet-tab" role="tab" type="button" data-sheet="raw" aria-selected="false">完整回購資料</button>
+        <button class="sheet-tab" role="tab" type="button" data-sheet="pct" aria-selected="false">按累計比例排序</button>
+        <button class="sheet-tab active" role="tab" type="button" data-sheet="amount" aria-selected="true">按原幣回購金額排序</button>
+        <button class="sheet-tab" role="tab" type="button" data-sheet="official" aria-selected="false">官方原始欄位</button>
+        <button class="sheet-tab" role="tab" type="button" data-sheet="mapping" aria-selected="false">欄位翻譯對照</button>
+        <button class="sheet-tab" role="tab" type="button" data-sheet="source" aria-selected="false">來源與說明</button>
+      </nav>
+
+      <!-- Compact Sheet Toolbar -->
+      <div class="sheet-toolbar" aria-label="表格搜尋與凍結設定">
         <div class="search-box">
           <input
             id="search-input"
             class="search-input"
             type="search"
-            placeholder="搜尋五位股號或中英文名稱（如 00700、騰訊、00883）"
+            placeholder="搜尋股號或中英文名稱（如 01810、小米）"
             autocomplete="off"
           />
           <button id="search-clear" class="search-clear" type="button" aria-label="清除搜尋">×</button>
         </div>
-        <div class="chip-row">
-          <div class="currency-chips" id="currency-chips">
-            <button class="chip active" data-curr="ALL" type="button">全部</button>
-            <button class="chip" data-curr="HKD" type="button">HKD 港元</button>
-            <button class="chip" data-curr="RMB" type="button">RMB 人民幣</button>
-          </div>
-          <span class="result-count tabular" id="result-count">0 筆</span>
+        <div class="toolbar-right">
+          <span class="result-count tabular" id="result-count">—</span>
+          <button id="btn-freeze" class="freeze-btn" type="button" aria-pressed="false">凍結左欄</button>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Records List -->
-      <section class="list-container" id="list-container" aria-label="股份回購清單">
-        <div class="status-box">正在讀取港交所官方主板回購報告…</div>
-      </section>
+    <!-- 2D Scrollable Excel Viewport -->
+    <main class="sheet-viewport" id="sheet-viewport" aria-label="中文回購 Excel 表格">
+      <div class="status-box">正在連線港交所官方伺服器產生當日中文回購 Excel…</div>
     </main>
-  </div>
-
-  <!-- Fixed Bottom Export Bar -->
-  <div class="bottom-bar">
-    <div class="bottom-bar-inner">
-      <button id="btn-export-xlsx" class="btn-primary" type="button">
-        <span>匯出中文 Excel（6 分頁）</span>
-      </button>
-      <button id="btn-export-xls" class="btn-secondary" type="button">
-        官方原檔
-      </button>
-    </div>
-  </div>
-
-  <!-- Stock Detail Sheet -->
-  <div class="sheet-backdrop" id="detail-sheet" aria-hidden="true">
-    <div class="sheet-panel" role="dialog" aria-modal="true">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h2 class="sheet-title" id="detail-title">股份明細</h2>
-        <button class="sheet-close" id="detail-close" type="button" aria-label="關閉">×</button>
-      </div>
-      <table class="kv-table" id="detail-table"></table>
-    </div>
-  </div>
-
-  <!-- QA / Source Sheet -->
-  <div class="sheet-backdrop" id="qa-sheet" aria-hidden="true">
-    <div class="sheet-panel" role="dialog" aria-modal="true">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <h2 class="sheet-title">來源與說明（QA 核對）</h2>
-        <button class="sheet-close" id="qa-close" type="button" aria-label="關閉">×</button>
-      </div>
-      <table class="kv-table" id="qa-table"></table>
-    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
