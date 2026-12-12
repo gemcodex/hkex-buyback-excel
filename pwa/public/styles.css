@@ -420,7 +420,7 @@ html, body {
   font-weight: 700;
   text-align: center;
   vertical-align: middle;
-  padding: 8px 10px;
+  padding: 8px 8px;
   border-bottom: 1px solid #133654;
   border-right: 1px solid rgba(255, 255, 255, 0.18);
   white-space: pre-line;
@@ -454,7 +454,7 @@ html, body {
 
 .excel-table tbody td {
   background-color: inherit;
-  padding: 7px 10px;
+  padding: 7px 8px;
   border-bottom: 1px solid var(--grid-line);
   border-right: 1px solid var(--grid-line);
   vertical-align: middle;
@@ -502,16 +502,16 @@ html, body {
 
 /* Adaptive Freeze Panes for Left 3 Columns (A:C) */
 .excel-table.freeze-left {
-  --col1-w: 88px;
-  --col2-w: 66px;
-  --col3-w: 124px;
+  --col1-w: 72px;
+  --col2-w: 54px;
+  --col3-w: 100px;
 }
 
 @media (min-width: 768px) {
   .excel-table.freeze-left {
-    --col1-w: 124px;
-    --col2-w: 84px;
-    --col3-w: 176px;
+    --col1-w: 86px;
+    --col2-w: 64px;
+    --col3-w: 132px;
   }
 }
 

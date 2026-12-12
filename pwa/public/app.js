@@ -1,8 +1,8 @@
 (() => {
   const DEFAULT_ANALYSIS_HEADERS = [
-    "累計回購佔授權決議日已發行股本比例",
-    "五位文字股號",
-    "官方核實繁體中文公司名稱",
+    "累計比例",
+    "股號",
+    "公司名稱",
     "回購總代價原幣",
     "回購股數",
     "最高價",
@@ -14,6 +14,12 @@
     "授權下累計回購股數",
     "證券類別",
   ];
+
+  const HEADER_ALIAS = {
+    "累計回購佔授權決議日已發行股本比例": "累計比例",
+    "五位文字股號": "股號",
+    "官方核實繁體中文公司名稱": "公司名稱",
+  };
 
   const ANALYSIS_SHEETS = new Set(["raw", "pct", "amount"]);
   const desktopMq = window.matchMedia("(min-width: 768px)");
@@ -195,10 +201,11 @@
       return;
     }
 
-    const headers =
+    const rawHeaders =
       Array.isArray(state.report.analysis_headers) && state.report.analysis_headers.length === 13
         ? state.report.analysis_headers
         : DEFAULT_ANALYSIS_HEADERS;
+    const headers = rawHeaders.map((h) => HEADER_ALIAS[h] || h);
 
     const headCells = headers
       .map((h, i) => {

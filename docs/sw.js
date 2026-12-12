@@ -1,9 +1,9 @@
-const CACHE_NAME = "hkex-buyback-pwa-v4";
+const CACHE_NAME = "hkex-buyback-pwa-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=4",
-  "./app.js?v=4",
+  "./styles.css?v=5",
+  "./app.js?v=5",
   "./manifest.json",
   "./icon.svg",
 ];
