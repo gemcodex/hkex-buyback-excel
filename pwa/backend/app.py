@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 import hashlib
 import hmac
 import html
+import json
+import logging
 import os
-from pathlib import Path
-from typing import Dict, Optional, Tuple
+import re
+import sys
 import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, quote
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -17,8 +23,156 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import buyback_engine as eng
+import history_collector as hc
 
-app = FastAPI(title="港股回購監察 API", version="1.0.0")
+logger = logging.getLogger(__name__)
+
+PUBLIC_DIR = Path(__file__).resolve().parents[1] / "public"
+DB_DIR = PUBLIC_DIR / "data" / "db"
+FIN_DIR = DB_DIR / "financials"
+SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
+
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# TTL + mtime cache for static DB JSON files
+_JSON_CACHE: Dict[str, Tuple[float, float, Any]] = {}
+_LEDGER_CACHE: Dict[str, Any] = {"sig": None, "ts": 0.0, "columns": hc.LEDGER_COLUMNS, "rows": []}
+DB_CACHE_TTL = 300.0
+
+
+def _load_db_json(path: Path) -> Any:
+    if not path.exists():
+        raise FileNotFoundError(f"Database file not found: {path.name}")
+    key = str(path)
+    now = time.time()
+    mtime = path.stat().st_mtime
+    hit = _JSON_CACHE.get(key)
+    if hit and hit[0] == mtime and (now - hit[1]) < DB_CACHE_TTL:
+        return hit[2]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    _JSON_CACHE[key] = (mtime, now, data)
+    return data
+
+
+def _load_all_ledger_rows() -> Tuple[List[str], List[List[Any]]]:
+    shard_paths = sorted(DB_DIR.glob("ledger_*.json"))
+    if not shard_paths:
+        raise FileNotFoundError("No ledger_YYYY.json shards found in database directory.")
+    sig = tuple((str(p), p.stat().st_mtime) for p in shard_paths)
+    now = time.time()
+    if _LEDGER_CACHE["sig"] == sig and (now - float(_LEDGER_CACHE["ts"])) < DB_CACHE_TTL:
+        return _LEDGER_CACHE["columns"], _LEDGER_CACHE["rows"]
+
+    columns = list(hc.LEDGER_COLUMNS)
+    rows: List[List[Any]] = []
+    for p in shard_paths:
+        payload = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            if payload.get("columns"):
+                columns = list(payload["columns"])
+            shard_rows = payload.get("rows") or []
+            if isinstance(shard_rows, list):
+                rows.extend(shard_rows)
+    _LEDGER_CACHE["sig"] = sig
+    _LEDGER_CACHE["ts"] = now
+    _LEDGER_CACHE["columns"] = columns
+    _LEDGER_CACHE["rows"] = rows
+    return columns, rows
+
+
+def _normalize_code(raw: str) -> str:
+    s = str(raw or "").strip().upper()
+    if s.endswith(".HK"):
+        s = s[:-3]
+    if s.isdigit() and len(s) <= 5:
+        return s.zfill(5)
+    return s
+
+
+def _load_companies_list() -> List[Dict[str, Any]]:
+    data = _load_db_json(DB_DIR / "companies.json")
+    if isinstance(data, list):
+        return data
+    return []
+
+
+def _load_financial_entry(code5: str) -> Optional[Dict[str, Any]]:
+    bucket = code5[-1] if code5 and code5[-1].isdigit() else "0"
+    shard_path = FIN_DIR / f"fin_{bucket}.json"
+    if not shard_path.exists():
+        return None
+    shard = _load_db_json(shard_path)
+    if isinstance(shard, dict):
+        return shard.get(code5)
+    return None
+
+
+def _run_background_sync_once() -> None:
+    """Refresh static DB incrementally when running standalone outside Vercel."""
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    import sync_static_data  # noqa: E402
+
+    sync_static_data.main(full=False, no_docs_mirror=True, limit_reports=15, max_age_days=7.0)
+
+
+def _should_auto_sync() -> bool:
+    manifest_path = DB_DIR / "manifest.json"
+    if not manifest_path.exists():
+        return True
+    try:
+        manifest = _load_db_json(manifest_path)
+        updated_str = str(manifest.get("updated_at_hkt") or "")
+        today_str = eng.hkt_today().isoformat()
+        now_hkt = eng.datetime.now(eng.HKT)
+        if now_hkt.weekday() >= 5:
+            return False
+        # Sync after 08:30 HKT if not updated today, or after 18:15 HKT if last sync was morning
+        if not updated_str.startswith(today_str):
+            return now_hkt.hour >= 9 or (now_hkt.hour == 8 and now_hkt.minute >= 35)
+        if now_hkt.hour >= 18 and len(updated_str) >= 13:
+            last_hour = int(updated_str[11:13])
+            return last_hour < 18
+        return False
+    except Exception:
+        return False
+
+
+async def _background_updater_loop() -> None:
+    # Delay initial check so server startup and health checks stay instantaneous
+    await asyncio.sleep(60)
+    while True:
+        try:
+            if _should_auto_sync():
+                logger.info("Background auto-sync starting...")
+                await asyncio.to_thread(_run_background_sync_once)
+                _JSON_CACHE.clear()
+                _LEDGER_CACHE["sig"] = None
+                logger.info("Background auto-sync completed.")
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning("Background auto-sync skipped due to error: %s", exc)
+        await asyncio.sleep(1800)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    task: Optional[asyncio.Task[None]] = None
+    if not os.environ.get("VERCEL") and os.environ.get("DISABLE_AUTO_SYNC") != "1":
+        task = asyncio.create_task(_background_updater_loop())
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+
+
+app = FastAPI(title="港股回購監察 API", version="2.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -361,6 +515,10 @@ def _get_cached_report(publish_date: Optional[str]) -> eng.BuybackReportResult:
     return report
 
 
+# ---------------------------------------------------------------------------
+# v1 Endpoints (preserved unchanged)
+# ---------------------------------------------------------------------------
+
 @app.get("/api/health")
 def health() -> Dict[str, str]:
     return {"status": "ok", "hkt_today": eng.hkt_today().isoformat()}
@@ -425,7 +583,276 @@ def export_raw_xls(date: Optional[str] = Query(default=None)) -> Response:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-PUBLIC_DIR = Path(__file__).resolve().parents[1] / "public"
+# ---------------------------------------------------------------------------
+# v2 Endpoints (2024-2026 DB, Screener, Diff, Company 360 & 3Y Financials)
+# ---------------------------------------------------------------------------
+
+PERIOD_FIELD_MAP: Dict[str, str] = {
+    "latest": "buyback_latest_hkd",
+    "7d": "buyback_7d_hkd",
+    "30d": "buyback_30d_hkd",
+    "90d": "buyback_90d_hkd",
+    "ytd": "buyback_ytd_hkd",
+    "ttm": "buyback_ttm_hkd",
+    "2024": "buyback_2024_hkd",
+    "2025": "buyback_2025_hkd",
+    "2026": "buyback_2026_hkd",
+    "all": "buyback_all_hkd",
+}
+
+
+@app.get("/api/v2/manifest")
+def get_v2_manifest() -> JSONResponse:
+    try:
+        return JSONResponse(_load_db_json(DB_DIR / "manifest.json"))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v2/companies")
+def get_v2_companies() -> JSONResponse:
+    try:
+        return JSONResponse(_load_companies_list())
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v2/screener")
+def get_v2_screener(
+    q: Optional[str] = Query(default=None),
+    period: str = Query(default="ttm"),
+    min_amount: Optional[float] = Query(default=None),
+    min_buyback_yield: Optional[float] = Query(default=None),
+    min_shareholder_yield: Optional[float] = Query(default=None),
+    min_div_yield: Optional[float] = Query(default=None),
+    min_streak: Optional[int] = Query(default=None),
+    below_vwap: bool = Query(default=False),
+    cancel_only: bool = Query(default=False),
+    diff_status: Optional[str] = Query(default=None),
+    max_pe: Optional[float] = Query(default=None),
+    max_pb: Optional[float] = Query(default=None),
+    min_roe: Optional[float] = Query(default=None),
+    positive_fcf: bool = Query(default=False),
+    net_cash: bool = Query(default=False),
+    sort: str = Query(default="alpha_score"),
+    limit: int = Query(default=200, ge=1, le=2000),
+) -> JSONResponse:
+    try:
+        companies = _load_companies_list()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    norm_period = period.strip().lower()
+    amt_field = PERIOD_FIELD_MAP.get(norm_period, "buyback_ttm_hkd")
+    q_norm = q.strip().lower() if q and q.strip() else ""
+    q_digits = q_norm.lstrip("0") if q_norm.isdigit() else ""
+    allowed_statuses = (
+        {s.strip().lower() for s in diff_status.split(",") if s.strip()}
+        if diff_status
+        else set()
+    )
+
+    filtered: List[Dict[str, Any]] = []
+    for c in companies:
+        if q_norm:
+            code = str(c.get("code") or "").lower()
+            name_zh = str(c.get("name_zh") or "").lower()
+            company_en = str(c.get("company_en") or "").lower()
+            matched = (
+                q_norm in code
+                or q_norm in name_zh
+                or q_norm in company_en
+                or (q_digits and q_digits in code.lstrip("0"))
+            )
+            if not matched:
+                continue
+
+        amt = float(c.get(amt_field) or 0.0)
+        if min_amount is not None and amt < min_amount:
+            continue
+
+        by = c.get("buyback_yield_ttm_pct")
+        if min_buyback_yield is not None and (by is None or float(by) < min_buyback_yield):
+            continue
+
+        sy = c.get("shareholder_yield_pct")
+        if min_shareholder_yield is not None and (sy is None or float(sy) < min_shareholder_yield):
+            continue
+
+        dy = c.get("dividend_yield_pct")
+        if min_div_yield is not None and (dy is None or float(dy) < min_div_yield):
+            continue
+
+        if min_streak is not None and int(c.get("streak_days") or 0) < min_streak:
+            continue
+
+        if below_vwap:
+            dv = c.get("price_vs_vwap_90d_pct")
+            if dv is None:
+                dv = c.get("price_vs_vwap_all_pct")
+            if dv is None or float(dv) >= 0:
+                continue
+
+        if cancel_only:
+            cp = c.get("cancel_purity_pct")
+            if cp is None or float(cp) < 99.99:
+                continue
+
+        if allowed_statuses:
+            if str(c.get("diff_status") or "").lower() not in allowed_statuses:
+                continue
+
+        if max_pe is not None:
+            pe = c.get("pe_ttm")
+            if pe is None or float(pe) <= 0 or float(pe) > max_pe:
+                continue
+
+        if max_pb is not None:
+            pb = c.get("pb")
+            if pb is None or float(pb) <= 0 or float(pb) > max_pb:
+                continue
+
+        if min_roe is not None:
+            roe = c.get("roe")
+            if roe is None or float(roe) < min_roe:
+                continue
+
+        if positive_fcf:
+            fcf = c.get("fcf_latest_hkd")
+            if fcf is None or float(fcf) <= 0:
+                continue
+
+        if net_cash:
+            nc = c.get("net_cash_hkd")
+            if nc is None or float(nc) <= 0:
+                continue
+
+        filtered.append(c)
+
+    sort_key = sort.strip().lower()
+
+    def _desc(field: str):
+        return lambda x: (x.get(field) is None, -(float(x[field]) if x.get(field) is not None else 0.0), str(x.get("code") or ""))
+
+    def _asc_pos(field: str):
+        return lambda x: (
+            x.get(field) is None or float(x[field]) <= 0,
+            float(x[field]) if (x.get(field) is not None and float(x[field]) > 0) else 1e18,
+            str(x.get("code") or ""),
+        )
+
+    def _asc_nullable(field: str):
+        return lambda x: (x.get(field) is None, float(x[field]) if x.get(field) is not None else 1e18, str(x.get("code") or ""))
+
+    sort_fns = {
+        "alpha_score": _desc("alpha_score"),
+        "amount": _desc(amt_field),
+        "buyback_yield": _desc("buyback_yield_ttm_pct"),
+        "shareholder_yield": _desc("shareholder_yield_pct"),
+        "vwap_discount": _asc_nullable("price_vs_vwap_90d_pct"),
+        "streak": _desc("streak_days"),
+        "mandate_pct": _desc("mandate_pct"),
+        "pe": _asc_pos("pe_ttm"),
+        "pb": _asc_pos("pb"),
+        "roe": _desc("roe"),
+    }
+    filtered.sort(key=sort_fns.get(sort_key, sort_fns["alpha_score"]))
+
+    return JSONResponse({
+        "total": len(filtered),
+        "period": norm_period,
+        "sort": sort_key,
+        "items": filtered[:limit],
+    })
+
+
+@app.get("/api/v2/diff")
+def get_v2_diff(
+    mode: str = Query(default="t_vs_t1"),
+    date_a: Optional[str] = Query(default=None),
+    date_b: Optional[str] = Query(default=None),
+) -> JSONResponse:
+    norm_mode = mode.strip().lower()
+    try:
+        if norm_mode == "custom" or (date_a and date_b):
+            if not date_a or not date_b:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Both date_a and date_b (YYYY-MM-DD) are required for custom diff mode.",
+                )
+            if not ISO_DATE_RE.match(date_a) or not ISO_DATE_RE.match(date_b):
+                raise HTTPException(
+                    status_code=400,
+                    detail="date_a and date_b must use YYYY-MM-DD format.",
+                )
+            manifest = _load_db_json(DB_DIR / "manifest.json")
+            companies = _load_companies_list()
+            company_map = {str(c.get("code") or "").zfill(5): c for c in companies}
+            _cols, rows = _load_all_ledger_rows()
+            diff_res = hc.compute_trading_day_diff(
+                rows=rows,
+                trading_dates=manifest.get("trading_dates") or [],
+                company_stats=company_map,
+                mode="custom",
+                date_a=date_a,
+                date_b=date_b,
+            )
+            return JSONResponse(diff_res)
+
+        diff_latest = _load_db_json(DB_DIR / "diff_latest.json")
+        if norm_mode not in diff_latest:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid diff mode '{mode}'. Choose t_vs_t1, 5d_vs_prev5d, 20d_vs_prev20d, or custom.",
+            )
+        return JSONResponse(diff_latest[norm_mode])
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v2/financials/{code}")
+def get_v2_financials(code: str) -> JSONResponse:
+    code5 = _normalize_code(code)
+    entry = _load_financial_entry(code5)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=f"No financial data found for {code5}.")
+    return JSONResponse(entry)
+
+
+@app.get("/api/v2/company/{code}")
+def get_v2_company(code: str) -> JSONResponse:
+    code5 = _normalize_code(code)
+    company: Optional[Dict[str, Any]] = None
+    try:
+        for c in _load_companies_list():
+            if str(c.get("code") or "").zfill(5) == code5:
+                company = c
+                break
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    financials = _load_financial_entry(code5)
+    if company is None and financials is None:
+        raise HTTPException(status_code=404, detail=f"Company {code5} not found.")
+
+    transactions: List[List[Any]] = []
+    columns = list(hc.LEDGER_COLUMNS)
+    try:
+        columns, all_rows = _load_all_ledger_rows()
+        transactions = [r for r in all_rows if str(r[hc.IDX_CODE]) == code5]
+        transactions.sort(key=lambda r: (str(r[hc.IDX_TD]), str(r[hc.IDX_PD])), reverse=True)
+    except FileNotFoundError:
+        pass
+
+    return JSONResponse({
+        "code": code5,
+        "company": company,
+        "financials": financials,
+        "ledger_columns": columns,
+        "transactions": transactions,
+    })
+
+
 if PUBLIC_DIR.exists():
     @app.get("/")
     def index_page() -> FileResponse:

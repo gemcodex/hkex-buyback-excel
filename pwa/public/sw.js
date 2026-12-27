@@ -1,9 +1,9 @@
-const CACHE_NAME = "hkex-buyback-pwa-v4";
+const CACHE_NAME = "hkex-buyback-pwa-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=4",
-  "./app.js?v=4",
+  "./styles.css?v=5",
+  "./app.js?v=5",
   "./manifest.json",
   "./icon.svg",
 ];
@@ -30,7 +30,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/__auth/") || url.pathname.startsWith("/go/")) return;
 
-  // Network-first with cache fallback so deployed PWA UI updates take effect immediately
+  // Network-first with offline cache fallback so daily DB & UI updates take effect immediately
   event.respondWith(
     fetch(event.request)
       .then((res) => {

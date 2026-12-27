@@ -2,83 +2,180 @@
 <html lang="zh-Hant-HK">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
-  <title>港股回購監察｜港交所主板中文 Excel</title>
-  <meta name="description" content="專門監察香港聯交所主板股份回購，按不同日期直接於頁面產生 6 分頁繁體中文回購 Excel。" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    } catch (_) {}
+  </script>
+  <title>港股回購 Pro｜HKEX 2024–2026 與三年三表估值</title>
+  <meta name="description" content="港股回購 Pro — 涵蓋 2024–2026 完整港交所主板回購資料庫、T vs T-1 異動斷纜雷達、四大策略篩選器、港元均價錨點、三年三表財報與 6 分頁中文 Excel。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="港股回購" />
-  <meta name="theme-color" content="#1F4E78" />
+  <meta name="apple-mobile-web-app-title" content="港股回購 Pro" />
+  <meta name="theme-color" content="#18446C" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0B131E" media="(prefers-color-scheme: dark)" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
-    <header class="top-header">
-      <div class="header-row">
-        <h1 class="brand-title">
-          港股回購監察
-          <span class="brand-badge">HKEX 主板</span>
-        </h1>
-        <div class="header-actions">
-          <a href="https://gemcodex.github.io/oil-research/" class="icon-btn link-btn" title="前往石油與天然氣研究模型">油企模型 ↗</a>
-          <button id="btn-theme" class="icon-btn" type="button" title="切換深淺色">外觀</button>
-          <button id="btn-refresh" class="icon-btn" type="button" title="重新抓取">更新</button>
+    <!-- Desktop Left Navigation Rail (>= 900px) -->
+    <aside class="sidebar-nav" aria-label="桌面版導覽列">
+      <div class="sidebar-brand">
+        <img src="./icon.svg" alt="" class="sidebar-logo" width="36" height="36" aria-hidden="true" />
+        <div class="sidebar-brand-text">
+          <div class="sidebar-title">港股回購 <span class="pro-chip">PRO</span></div>
+          <div class="sidebar-sub">HKEX 主板終端</div>
         </div>
       </div>
-    </header>
 
-    <section class="control-deck" aria-label="日期與工作表切換">
-      <!-- Date selector bar -->
-      <div class="date-panel" aria-label="回購報告日期">
-        <div class="date-panel-top">
-          <div class="date-meta" id="date-meta">正在偵測港交所最新登載日…</div>
-          <div class="date-picker-wrap">
-            <input id="custom-date" class="date-input tabular" type="date" aria-label="自選登載日" />
-          </div>
-        </div>
-        <div class="date-pills" id="date-pills"></div>
-      </div>
-
-      <!-- 6-Sheet Tabs Bar -->
-      <nav class="sheet-tabs" id="sheet-tabs" role="tablist" aria-label="Excel 工作表分頁">
-        <button class="sheet-tab" role="tab" type="button" data-sheet="raw" aria-selected="false">完整回購資料</button>
-        <button class="sheet-tab" role="tab" type="button" data-sheet="pct" aria-selected="false">按累計比例排序</button>
-        <button class="sheet-tab active" role="tab" type="button" data-sheet="amount" aria-selected="true">按原幣回購金額排序</button>
-        <button class="sheet-tab" role="tab" type="button" data-sheet="official" aria-selected="false">官方原始欄位</button>
-        <button class="sheet-tab" role="tab" type="button" data-sheet="mapping" aria-selected="false">欄位翻譯對照</button>
-        <button class="sheet-tab" role="tab" type="button" data-sheet="source" aria-selected="false">來源與說明</button>
+      <nav class="sidebar-links" aria-label="主導覽">
+        <button type="button" class="nav-link" data-nav="overview" aria-current="page">
+          <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M4 19V11M10 19V5M16 19v-8M22 19H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>總覽</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="diff">
+          <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span>異動對比</span>
+          <span class="nav-badge tabular" id="sidebar-diff-badge" hidden>0</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="screener">
+          <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>篩選搜尋</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="company">
+          <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 10h16M10 10v10M15 10v10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          <span>三年三表</span>
+        </button>
+        <button type="button" class="nav-link" data-nav="pro">
+          <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>報表與Pro</span>
+        </button>
       </nav>
 
-      <!-- Compact Sheet Toolbar -->
-      <div class="sheet-toolbar" aria-label="表格搜尋與凍結設定">
-        <div class="search-box">
-          <input
-            id="search-input"
-            class="search-input"
-            type="search"
-            placeholder="搜尋股號或中英文名稱（如 01810、小米）"
-            autocomplete="off"
-          />
-          <button id="search-clear" class="search-clear" type="button" aria-label="清除搜尋">×</button>
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-pro-card" id="sidebar-pro-btn">
+          <div class="sidebar-pro-top">
+            <span class="pro-crown" aria-hidden="true">♛</span>
+            <span id="sidebar-pro-status">Pro 試用啟用</span>
+          </div>
+          <div class="sidebar-pro-price tabular">HK$18/月 · 零廣告</div>
+        </button>
+        <div class="sidebar-sync-row">
+          <span class="sync-dot" id="sidebar-sync-dot"></span>
+          <span class="sidebar-sync-text tabular" id="sidebar-sync-text">連線中…</span>
         </div>
-        <div class="toolbar-right">
-          <span class="result-count tabular" id="result-count">—</span>
-          <button id="btn-freeze" class="freeze-btn" type="button" aria-pressed="false">凍結左欄</button>
+        <div class="sidebar-actions">
+          <button type="button" class="icon-btn" id="btn-theme-desktop" aria-label="切換深淺色外觀" title="切換深淺色">
+            <svg viewBox="0 0 24 24" class="ico-sm ico-sun" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <svg viewBox="0 0 24 24" class="ico-sm ico-moon" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <span class="btn-label">外觀</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-refresh-desktop" aria-label="更新最新資料庫與報價" title="重新更新">
+            <svg viewBox="0 0 24 24" class="ico-sm" aria-hidden="true"><path d="M21 12a9 9 0 11-2.6-6.4L21 8M21 3v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="btn-label">更新</span>
+          </button>
         </div>
       </div>
-    </section>
+    </aside>
 
-    <!-- 2D Scrollable Excel Viewport -->
-    <main class="sheet-viewport" id="sheet-viewport" aria-label="中文回購 Excel 表格">
-      <div class="status-box">正在連線港交所官方伺服器產生當日中文回購 Excel…</div>
-    </main>
+    <!-- Main Right / Full-width Column -->
+    <div class="main-column">
+      <!-- Compact Frosted Top Header (shown on mobile & compact desktop title strip) -->
+      <header class="top-header">
+        <div class="header-row">
+          <div class="brand-wrap">
+            <img src="./icon.svg" alt="" class="header-logo" width="28" height="28" aria-hidden="true" />
+            <h1 class="brand-title" id="header-title">
+              港股回購 <span class="pro-chip">PRO</span>
+            </h1>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="pro-pill-btn tabular" id="btn-pro-header">HK$18/月</button>
+            <button type="button" class="icon-btn icon-only" id="btn-theme" aria-label="切換深淺色外觀" title="切換深淺色">
+              <svg viewBox="0 0 24 24" class="ico-sm ico-sun" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg viewBox="0 0 24 24" class="ico-sm ico-moon" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="icon-btn icon-only" id="btn-refresh" aria-label="重新更新資料庫與即時報價" title="更新">
+              <svg viewBox="0 0 24 24" class="ico-sm" aria-hidden="true"><path d="M21 12a9 9 0 11-2.6-6.4L21 8M21 3v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable App Viewport -->
+      <main id="app-main" class="app-main">
+        <section id="view-overview" class="view-pane" aria-label="回購總覽">
+          <div class="loading-skeleton">
+            <div class="skel-card skel-strip"></div>
+            <div class="skel-grid">
+              <div class="skel-card"></div>
+              <div class="skel-card"></div>
+              <div class="skel-card"></div>
+              <div class="skel-card"></div>
+            </div>
+            <div class="skel-card skel-chart"></div>
+          </div>
+        </section>
+
+        <section id="view-diff" class="view-pane" aria-label="異動對比" hidden></section>
+        <section id="view-screener" class="view-pane" aria-label="篩選搜尋" hidden></section>
+        <section id="view-company" class="view-pane" aria-label="三年三表與公司360" hidden></section>
+        <section id="view-pro" class="view-pane view-pane-full" aria-label="6分頁Excel報表與Pro會員" hidden></section>
+      </main>
+    </div>
+
+    <!-- Fixed Frosted Bottom Tab Bar (iPhone / < 900px) -->
+    <nav class="bottom-nav" aria-label="主導覽">
+      <button type="button" class="bottom-tab" data-nav="overview" aria-current="page">
+        <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M4 19V11M10 19V5M16 19v-8M22 19H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>總覽</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="diff">
+        <span class="tab-ico-wrap">
+          <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span class="tab-dot" id="bottom-diff-dot" hidden></span>
+        </span>
+        <span>異動</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="screener">
+        <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>篩選</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="company">
+        <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 10h16M10 10v10M15 10v10" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span>三表</span>
+      </button>
+      <button type="button" class="bottom-tab" data-nav="pro">
+        <svg viewBox="0 0 24 24" class="nav-ico" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>報表Pro</span>
+      </button>
+    </nav>
   </div>
+
+  <!-- Native Modal: Pro Subscription / Preview -->
+  <dialog id="pro-dialog" class="app-dialog" closedby="any" aria-labelledby="pro-dialog-title">
+    <div class="dialog-inner" id="pro-dialog-body"></div>
+  </dialog>
+
+  <!-- Native Modal: Alpha Score 5-Pillar Breakdown -->
+  <dialog id="alpha-dialog" class="app-dialog" closedby="any" aria-labelledby="alpha-dialog-title">
+    <div class="dialog-inner" id="alpha-dialog-body"></div>
+  </dialog>
+
+  <!-- Subtle Floating Chart Tooltip (shown via pointer hover/tap) -->
+  <div id="chart-tooltip" class="chart-tooltip tabular" role="tooltip" hidden></div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

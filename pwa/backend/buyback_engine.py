@@ -301,6 +301,7 @@ class StockNameCache:
 
 _STOCK_NAME_CACHE = StockNameCache()
 _REPORT_DATE_CACHE: Dict[str, Tuple[float, List[str]]] = {}
+_DATE_HAS_ROWS_CACHE: Dict[str, Tuple[float, bool]] = {}
 
 
 def _http_get(url: str, timeout: int = 20) -> bytes:
@@ -318,6 +319,65 @@ def _http_head_exists(url: str, timeout: int = 8) -> bool:
         return False
 
 
+def _has_buyback_rows(raw_bytes: bytes) -> bool:
+    """Return True iff the official HKEX XLS payload contains >=1 buyback data row."""
+    if not raw_bytes or len(raw_bytes) < 512:
+        return False
+    try:
+        book = xlrd.open_workbook(file_contents=raw_bytes)
+        if book.nsheets == 0:
+            return False
+        sh = book.sheet_by_index(0)
+        header_row_idx: Optional[int] = None
+        for r in range(sh.nrows):
+            first_cell = str(sh.cell_value(r, 0) or "").strip() if sh.ncols > 0 else ""
+            if first_cell.startswith("Company"):
+                header_row_idx = r
+                break
+        data_start_idx = (header_row_idx + 1) if header_row_idx is not None else 0
+        for r in range(data_start_idx, sh.nrows):
+            if sh.ncols < 9:
+                continue
+            raw_code_cell = sh.cell_value(r, 1)
+            if isinstance(raw_code_cell, float) and raw_code_cell.is_integer():
+                code_raw = str(int(raw_code_cell))
+            else:
+                code_raw = str(raw_code_cell or "").strip()
+                if re.fullmatch(r"\d+(?:\.0+)?", code_raw):
+                    code_raw = str(int(float(code_raw)))
+            tdate_raw = str(sh.cell_value(r, 3) or "").strip()
+            if code_raw.isdigit() and DATE_RE.match(tdate_raw):
+                return True
+        return False
+    except Exception:
+        return False
+
+
+def _report_date_has_rows(d: date, today: date) -> bool:
+    """Check whether publish date `d` has a valid non-empty HKEX buyback report."""
+    iso = d.isoformat()
+    now = time.time()
+    ttl = 1800.0 if (today - d).days <= 2 else 86400.0
+    cached = _DATE_HAS_ROWS_CACHE.get(iso)
+    if cached and (now - cached[0]) < ttl:
+        return cached[1]
+
+    url = build_report_url(d)
+    try:
+        raw = _http_get(url, timeout=12)
+        has_rows = _has_buyback_rows(raw)
+        _DATE_HAS_ROWS_CACHE[iso] = (now, has_rows)
+        return has_rows
+    except HTTPError as exc:
+        if exc.code == 404:
+            # Avoid permanently caching today/yesterday in case HKEX hasn't published yet
+            if (today - d).days >= 2:
+                _DATE_HAS_ROWS_CACHE[iso] = (now, False)
+        return False
+    except (URLError, TimeoutError, OSError):
+        return False
+
+
 def hkt_today() -> date:
     return datetime.now(HKT).date()
 
@@ -330,10 +390,14 @@ def build_report_url(publish_date: date | str) -> str:
     return HKEX_REPORT_URL_TEMPLATE.format(yyyymmdd=yyyymmdd)
 
 
-def find_available_publish_dates(limit: int = 12, max_lookback_days: int = 30) -> List[str]:
-    """Scan backward from HKT today to find available HKEX Main Board buyback report dates."""
+def find_available_publish_dates(limit: int = 12, max_lookback_days: int = 45) -> List[str]:
+    """Scan backward from HKT today to find non-empty HKEX Main Board buyback report dates.
+
+    Empty holiday stub `.xls` files (e.g. Hong Kong public holiday templates returning
+    HTTP 200 with 0 buyback rows such as SRRPT20261225.xls) are skipped.
+    """
     today = hkt_today()
-    cache_key = f"{today.isoformat()}:{limit}"
+    cache_key = f"{today.isoformat()}:{limit}:{max_lookback_days}"
     now = time.time()
     cached = _REPORT_DATE_CACHE.get(cache_key)
     if cached and (now - cached[0]) < 300:
@@ -344,8 +408,7 @@ def find_available_publish_dates(limit: int = 12, max_lookback_days: int = 30) -
         d = today - timedelta(days=offset)
         if d.weekday() >= 5:  # Saturday/Sunday never have Main Board daily reports
             continue
-        url = build_report_url(d)
-        if _http_head_exists(url, timeout=6):
+        if _report_date_has_rows(d, today):
             found.append(d.isoformat())
             if len(found) >= limit:
                 break
@@ -436,11 +499,40 @@ def parse_official_xls(
     stock_names: Optional[Dict[str, str]] = None,
 ) -> BuybackReportResult:
     """Parse HKEX official SRRPT*.xls bytes and run complete analysis + QA."""
+    sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
+    book = xlrd.open_workbook(file_contents=raw_bytes)
+    if book.nsheets == 0:
+        official_rows: List[List[Any]] = []
+        return BuybackReportResult(
+            publish_date=publish_date,
+            target_trading_date="",
+            source_url=source_url,
+            raw_bytes=raw_bytes,
+            sha256=sha256_hex,
+            official_rows=official_rows,
+            all_records=[],
+            target_records=[],
+            late_records=[],
+            sorted_by_pct=[],
+            sorted_by_amount=[],
+            date_distribution={},
+            currency_totals={},
+            qa={
+                "missing_zh_names": 0,
+                "high_lt_low_errors": 0,
+                "vwap_exception_count": 0,
+                "vwap_exception_notes": "無",
+                "cancel_treasury_failed": 0,
+                "cancel_treasury_checkable": 0,
+                "cancel_treasury_blank": 0,
+                "pct_format_anomaly": 0,
+            },
+        )
+
+    caller_provided_names = stock_names is not None
     if stock_names is None:
         stock_names = dict(_STOCK_NAME_CACHE.get_names())
 
-    sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
-    book = xlrd.open_workbook(file_contents=raw_bytes)
     sh = book.sheet_by_index(0)
 
     official_rows: List[List[Any]] = []
@@ -448,36 +540,84 @@ def parse_official_xls(
         row_vals = [_clean_cell_val(sh.cell_value(r, c)) for c in range(sh.ncols)]
         official_rows.append(row_vals)
 
-    # Locate data rows (any row with col 3 matching YYYY/MM/DD and numeric stock code)
-    parsed_raw: List[Tuple[int, List[Any]]] = []
+    # Dynamically locate header row (row index 2 in 2024 files, row index 4 in newer files)
+    header_row_idx: Optional[int] = None
     for r_idx, row in enumerate(official_rows):
+        first_cell = str(row[0] or "").strip() if row else ""
+        if first_cell.startswith("Company"):
+            header_row_idx = r_idx
+            break
+
+    # Detect pre-2024-06-11 (11-column, pre-Treasury-Shares) vs post-2024-06-11 (14-column) schema
+    is_legacy_11col = sh.ncols == 11
+    if not is_legacy_11col and sh.ncols < 14 and header_row_idx is not None:
+        hdr_row = official_rows[header_row_idx]
+        col9_hdr = str(hdr_row[9] or "").lower() if len(hdr_row) > 9 else ""
+        if "total" not in col9_hdr:
+            is_legacy_11col = True
+
+    data_start_idx = (header_row_idx + 1) if header_row_idx is not None else 0
+
+    # Locate data rows (any row with col 3 matching YYYY/MM/DD and numeric stock code)
+    parsed_raw: List[Tuple[int, List[Any], str]] = []
+    for r_idx in range(data_start_idx, len(official_rows)):
+        row = official_rows[r_idx]
         if len(row) < 9:
             continue
-        code_raw = str(row[1] or "").strip()
+        raw_code_cell = row[1]
+        if isinstance(raw_code_cell, float) and raw_code_cell.is_integer():
+            code_raw = str(int(raw_code_cell))
+        else:
+            code_raw = str(raw_code_cell or "").strip()
+            if re.fullmatch(r"\d+(?:\.0+)?", code_raw):
+                code_raw = str(int(float(code_raw)))
         tdate_raw = str(row[3] or "").strip()
         if code_raw.isdigit() and DATE_RE.match(tdate_raw):
-            parsed_raw.append((r_idx, row))
+            parsed_raw.append((r_idx, row, code_raw.zfill(5)))
 
     if not parsed_raw:
-        raise ValueError("官方回購 Excel 內未找到有效的回購交易紀錄。")
+        return BuybackReportResult(
+            publish_date=publish_date,
+            target_trading_date="",
+            source_url=source_url,
+            raw_bytes=raw_bytes,
+            sha256=sha256_hex,
+            official_rows=official_rows,
+            all_records=[],
+            target_records=[],
+            late_records=[],
+            sorted_by_pct=[],
+            sorted_by_amount=[],
+            date_distribution={},
+            currency_totals={},
+            qa={
+                "missing_zh_names": 0,
+                "high_lt_low_errors": 0,
+                "vwap_exception_count": 0,
+                "vwap_exception_notes": "無",
+                "cancel_treasury_failed": 0,
+                "cancel_treasury_checkable": 0,
+                "cancel_treasury_blank": 0,
+                "pct_format_anomaly": 0,
+            },
+        )
 
     # Check if any stock codes are missing from stock_names and try official XLSX fallback
-    missing_codes = [
-        str(row[1]).strip().zfill(5)
-        for _, row in parsed_raw
-        if str(row[1]).strip().zfill(5) not in stock_names
-    ]
-    if missing_codes and stock_names is not None:
-        fallback = _STOCK_NAME_CACHE.fill_missing_from_official_xlsx(missing_codes)
-        for code5 in missing_codes:
-            if code5 in fallback:
-                stock_names[code5] = fallback[code5]
+    if not caller_provided_names:
+        missing_codes = [
+            code5 for _, _, code5 in parsed_raw if code5 not in stock_names
+        ]
+        if missing_codes:
+            fallback = _STOCK_NAME_CACHE.fill_missing_from_official_xlsx(missing_codes)
+            for code5 in missing_codes:
+                if code5 in fallback:
+                    stock_names[code5] = fallback[code5]
 
+    min_cols = 11 if is_legacy_11col else 14
     all_records: List[BuybackRecord] = []
-    for r_idx, row in parsed_raw:
-        padded = row + [None] * (14 - len(row))
+    for r_idx, row, code5 in parsed_raw:
+        padded = row + [None] * max(0, min_cols - len(row))
         company_en = str(padded[0] or "").strip()
-        code5 = str(padded[1] or "").strip().zfill(5)
         sec_type = str(padded[2] or "").strip()
         trading_date = str(padded[3] or "").strip()
         shares = _parse_int(padded[4])
@@ -487,12 +627,25 @@ def parse_official_xls(
         curr_h, agg_p = _parse_currency_number(padded[7])
         currency = curr_h or curr_f or curr_g or "HKD"
 
-        method = str(padded[8] or "").strip()
-        total_rep = _parse_int(padded[9])
-        for_cancel = _parse_int(padded[10])
-        for_treasury = _parse_int(padded[11])
+        # Official HKEX reports emit '-' (or blank) for lowest price on single-price trades
+        if low_p is None and high_p is not None:
+            low_p = high_p
 
-        cum_raw = padded[12]
+        method = str(padded[8] or "").strip()
+        if is_legacy_11col:
+            # Pre-2024-06-11: Treasury shares reform not yet effective
+            total_rep = shares
+            for_cancel = shares
+            for_treasury = 0
+            cum_raw = padded[9]
+            pct_raw = _parse_float(padded[10])
+        else:
+            total_rep = _parse_int(padded[9])
+            for_cancel = _parse_int(padded[10])
+            for_treasury = _parse_int(padded[11])
+            cum_raw = padded[12]
+            pct_raw = _parse_float(padded[13])
+
         cum_int = _parse_int(cum_raw)
         if cum_int is not None:
             cum_shares: Any = cum_int
@@ -500,7 +653,6 @@ def parse_official_xls(
             cum_str = str(cum_raw or "").strip()
             cum_shares = cum_str if cum_str else None
 
-        pct_raw = _parse_float(padded[13])
         cum_pct = round(pct_raw / 100.0, 10) if pct_raw is not None else None
 
         zh_name = stock_names.get(code5)
@@ -676,7 +828,12 @@ def fetch_and_analyze_report(publish_date: Optional[str] = None) -> BuybackRepor
             ) from exc
         raise RuntimeError(f"下載港交所官方報告失敗（HTTP {exc.code}）。") from exc
 
-    return parse_official_xls(raw_bytes=raw_bytes, publish_date=publish_date, source_url=url)
+    result = parse_official_xls(raw_bytes=raw_bytes, publish_date=publish_date, source_url=url)
+    if not result.all_records:
+        raise FileNotFoundError(
+            f"登載日 {publish_date} 為港交所公眾假期或無主板回購紀錄（官方檔案含 0 筆數據）。"
+        )
+    return result
 
 
 def build_mapping_rows(
@@ -869,15 +1026,21 @@ def export_analysis_xlsx(
     # Sheet 4: 官方原始欄位
     ws_raw = wb.create_sheet(title="官方原始欄位")
     ws_raw.views.sheetView[0].showGridLines = False
-    ws_raw.freeze_panes = "A6"
+    raw_header_row = 5
+    for idx, row_vals in enumerate(report.official_rows):
+        first_cell = str(row_vals[0] or "").strip() if row_vals else ""
+        if first_cell.startswith("Company"):
+            raw_header_row = idx + 1
+            break
+    ws_raw.freeze_panes = f"A{raw_header_row + 1}"
     for col_idx, width in OFFICIAL_COL_WIDTHS.items():
         ws_raw.column_dimensions[get_column_letter(col_idx)].width = width
-    ws_raw.row_dimensions[5].height = 95.0
+    ws_raw.row_dimensions[raw_header_row].height = 95.0
 
     for r_idx, row_vals in enumerate(report.official_rows, start=1):
         for c_idx, val in enumerate(row_vals, start=1):
             cell = ws_raw.cell(r_idx, c_idx, val)
-            if r_idx == 5:
+            if r_idx == raw_header_row:
                 cell.font = raw_header_font
                 cell.fill = navy_fill
                 cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)

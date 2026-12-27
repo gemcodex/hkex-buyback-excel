@@ -1,0 +1,123 @@
+{
+  "identifier" : "E9F1A2B3",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6500000001",
+    "_developerTeamID" : "XXXXXXXXXX",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 788918400,
+    "_locale" : "zh_Hant",
+    "_storefront" : "HKG",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Renewal"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "HKEXBuybackPro"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21500001",
+      "localizations" : [
+        {
+          "description" : "港股回購 Pro 機構級數據訂閱",
+          "displayName" : "港股回購 Pro",
+          "locale" : "zh_Hant"
+        },
+        {
+          "description" : "Institutional HKEX Buyback & 5-Year Valuation Intelligence",
+          "displayName" : "HKEX Buyback Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "HKEX Buyback Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "18.00",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "6500000018",
+          "introductoryOffer" : {
+            "internalID" : "6500000099",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "解鎖 2024–2026 歷史回購異動、進階策略篩選、五年三表估值與自選股警報",
+              "displayName" : "港股回購 Pro 月費",
+              "locale" : "zh_Hant"
+            },
+            {
+              "description" : "Unlock 2024-2026 buyback diffs, strategy screener, 5Y 3-statement financials & watchlist alerts",
+              "displayName" : "HKEX Buyback Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "hk.buyback.pro.monthly.18",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "HKEX Buyback Pro Monthly (HK$18)",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

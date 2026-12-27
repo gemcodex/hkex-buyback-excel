@@ -26,8 +26,28 @@ enum BuybackAnalyzer {
         let officialRows = try BIFF8XLSParser.parseFirstSheet(xlsData: rawBytes)
         let sha256 = SHA256.hash(data: rawBytes).map { String(format: "%02x", $0) }.joined()
 
+        // Dynamic "Company" header row detection (row index 2, 4, or any header row)
+        let headerRowIndex = officialRows.firstIndex { row in
+            guard let first = row.first ?? nil else { return false }
+            return first.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().hasPrefix("company")
+        }
+
+        let isLegacyHeader: Bool? = headerRowIndex.map { hIdx in
+            let headerRow = officialRows[hIdx]
+            let lastNonEmpty = headerRow.lastIndex { cell in
+                !(cell ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
+            let headerWidth = lastNonEmpty.map { $0 + 1 } ?? 0
+            let joinedHeader = headerRow
+                .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                .joined(separator: " ")
+            return headerWidth > 0 && headerWidth <= 12 && !joinedHeader.contains("treasury") && !joinedHeader.contains("cancellation")
+        }
+
+        let startIndex = headerRowIndex.map { $0 + 1 } ?? 0
         var allRecords: [BuybackRecord] = []
-        for (idx, row) in officialRows.enumerated() {
+        for idx in startIndex..<officialRows.count {
+            let row = officialRows[idx]
             guard row.count >= 9 else { continue }
             let codeRaw = (row[1] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let tdateRaw = (row[3] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -46,20 +66,42 @@ enum BuybackAnalyzer {
             let shares = parseInt(col(4))
 
             let (currF, highP) = parseCurrencyNumber(col(5))
-            let (currG, lowP) = parseCurrencyNumber(col(6))
+            let (currG, rawLowP) = parseCurrencyNumber(col(6))
             let (currH, aggP) = parseCurrencyNumber(col(7))
+            let lowP = rawLowP ?? highP
             let currency = !currH.isEmpty ? currH : (!currF.isEmpty ? currF : (!currG.isEmpty ? currG : "HKD"))
 
             let method = col(8)
-            let totalRep = parseInt(col(9))
-            let forCancel = parseInt(col(10))
-            let forTreasury = parseInt(col(11))
 
-            let cumRaw = col(12)
+            let nonEmptyWidth = row.lastIndex { cell in
+                !(cell ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }.map { $0 + 1 } ?? 0
+            let isLegacySchema = isLegacyHeader ?? (nonEmptyWidth >= 10 && nonEmptyWidth <= 12)
+
+            let totalRep: Int?
+            let forCancel: Int?
+            let forTreasury: Int?
+            let cumRaw: String
+            let pctRaw: Double?
+
+            if isLegacySchema {
+                // Pre-2024-06-11 11-column schema (before Treasury Shares reform)
+                totalRep = shares
+                forCancel = shares
+                forTreasury = 0
+                cumRaw = col(9)
+                pctRaw = parseDouble(col(10))
+            } else {
+                // Post-2024-06-11 14-column schema
+                totalRep = parseInt(col(9))
+                forCancel = parseInt(col(10))
+                forTreasury = parseInt(col(11))
+                cumRaw = col(12)
+                pctRaw = parseDouble(col(13))
+            }
+
             let cumInt = parseInt(cumRaw)
             let cumText: String? = cumInt == nil ? (cumRaw.isEmpty ? nil : cumRaw) : nil
-
-            let pctRaw = parseDouble(col(13))
             let cumPct: Double? = pctRaw.map { (($0 / 100.0) * 1e10).rounded() / 1e10 }
 
             let zh = stockNames[code5]

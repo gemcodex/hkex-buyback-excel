@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '35 0 * * 1-5'   # 08:35 HKT Mon-Fri
     - cron: '5 2 * * 1-5'    # 10:05 HKT Mon-Fri
+    - cron: '15 10 * * 1-5'  # 18:15 HKT Mon-Fri
   workflow_dispatch:
 
 permissions:
@@ -12,7 +13,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,7 +26,17 @@ jobs:
       - name: Install dependencies
         run: pip install openpyxl>=3.1.5 xlrd>=2.0.1
 
-      - name: Fetch latest HKEX buyback reports and sync docs/
+      - name: Compute weekly cache key
+        id: cache-key
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Eastmoney 3-year financials (/tmp)
+        uses: actions/cache@v4
+        with:
+          path: /tmp/hkex_fin_cache.json
+          key: hkex-fin-cache-${{ steps.cache-key.outputs.week }}
+
+      - name: Fetch latest HKEX buyback reports, update 2024-2026 DB & sync docs/
         run: python3 scripts/sync_static_data.py
 
       - name: Commit and push if updated

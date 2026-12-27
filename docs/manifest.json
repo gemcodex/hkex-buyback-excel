@@ -1,12 +1,13 @@
 {
-  "name": "港股回購監察｜HKEX 主板中文 Excel",
-  "short_name": "港股回購",
-  "description": "專門監察香港聯交所主板股份回購，按不同日期直接於頁面產生 6 分頁繁體中文回購 Excel。",
+  "name": "港股回購 Pro｜HKEX 2024-2026 與三年三表估值",
+  "short_name": "港股回購 Pro",
+  "description": "港股主板股份回購監察與三年三表估值終端：涵蓋 2024–2026 完整回購時序、T vs T-1 異動斷纜雷達、四大策略篩選器、港元 VWAP 均價錨點、三年三表財報及 6 分頁繁中 Excel。",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0F172A",
-  "theme_color": "#1F4E78",
+  "orientation": "portrait-primary",
+  "background_color": "#09111B",
+  "theme_color": "#18446C",
   "lang": "zh-HK",
   "icons": [
     {
