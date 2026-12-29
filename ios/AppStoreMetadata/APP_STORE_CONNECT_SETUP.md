@@ -39,9 +39,9 @@ This guide walks through the one-time Apple Developer / App Store Connect setup 
 | `ASC_KEY_P8_BASE64` | Single-line Base64 of `AuthKey_<KEY_ID>.p8` | Yes |
 
 Once all 4 secrets exist, the next push touching `ios/**` (or manual **Run workflow** dispatch on `ios-appstore-release.yml`) automatically runs:
-1. `xcode-build-verify` (`macos-15`, Xcode 16 Debug + Release Simulator verification)
+1. `xcode-build-verify` (`macos-latest` / `macos-26`, Xcode 16+/26+ Debug + Release Simulator verification)
 2. `check-asc-secrets` (`ubuntu-latest` preflight)
-3. `appstore-archive-upload` (`macos-15` signed archive, export with `ios/ExportOptions.plist`, and upload via `xcrun altool --upload-app`)
+3. `appstore-archive-upload` (`macos-latest` / `macos-26` signed archive, export with `ios/ExportOptions.plist`, and upload via `xcrun altool --upload-app`)
 
 ---
 
@@ -76,7 +76,7 @@ For both products:
 ---
 
 ## 5. Manual Release Checklist (Before Clicking "Add for Review")
-- [ ] Confirm GitHub Actions `ios-appstore-release.yml` passed green on `macos-15` (Xcode 16)
+- [ ] Confirm GitHub Actions `ios-appstore-release.yml` passed green on `macos-latest` (`macos-26`, Xcode 16+/26+)
 - [ ] Confirm TestFlight build `2.1.0 (210)` finished processing in App Store Connect
 - [ ] Install on a real iPhone via TestFlight: verify Sandbox Monthly & Annual purchases, Restore Purchases, Manage Subscriptions, Offer Code sheet, `00005` exact search, offline cold start, and opt-in notification toggle
 - [ ] Upload all **5 screenshots** from `ios/AppStoreMetadata/screenshots/` (`1290×2796` 24-bit RGB opaque PNG) to the **6.7" / 6.9" iPhone** slot

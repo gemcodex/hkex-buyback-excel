@@ -8,27 +8,37 @@ on:
       - 'ios/**'
       - '.github/workflows/ios-appstore-release.yml'
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: 'GitHub-hosted macOS runner label (macos-latest / macos-26 / macos-26-intel / macos-15)'
+        required: false
+        default: 'macos-latest'
+        type: string
 
 concurrency:
-  group: ios-appstore-release-${{ github.ref }}
+  group: ios-appstore-release-${{ github.ref }}-${{ inputs.macos_runner || 'macos-latest' }}
   cancel-in-progress: true
 
 jobs:
   xcode-build-verify:
-    name: Xcode 16 Simulator Build (Debug + Release)
-    runs-on: macos-15
+    name: Xcode Simulator Build (Debug + Release)
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
     timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16
+      - name: Select latest stable Xcode
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n1 || true)
-          if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          CURRENT_VER=$(xcodebuild -version 2>/dev/null || true)
+          if echo "$CURRENT_VER" | grep -qiE "beta|seed"; then
+            XCODE_APP=$(ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null | grep -viE "beta|RC" | sort -V | tail -n1 || true)
+            if [ -n "$XCODE_APP" ]; then
+              sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+            fi
           fi
           xcodebuild -version
+          swift --version
 
       - name: Build Debug (iOS Simulator)
         run: |
@@ -75,7 +85,7 @@ jobs:
 
   appstore-archive-upload:
     name: Archive, Export & Upload to App Store Connect
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
     needs: check-asc-secrets
     if: needs.check-asc-secrets.outputs.ready == 'true'
     timeout-minutes: 30
@@ -83,13 +93,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16
+      - name: Select latest stable Xcode
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n1 || true)
-          if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          CURRENT_VER=$(xcodebuild -version 2>/dev/null || true)
+          if echo "$CURRENT_VER" | grep -qiE "beta|seed"; then
+            XCODE_APP=$(ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null | grep -viE "beta|RC" | sort -V | tail -n1 || true)
+            if [ -n "$XCODE_APP" ]; then
+              sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+            fi
           fi
           xcodebuild -version
+          swift --version
 
       - name: Install App Store Connect API Key
         env:
