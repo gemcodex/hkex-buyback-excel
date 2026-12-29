@@ -89,7 +89,7 @@ struct ProLockBannerCard: View {
             Button(action: onUpgradeTap) {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
-                    Text("升級港股回購 Pro · HK$18/月")
+                    Text("升級港股回購 Pro · HK$18/月起")
                         .fontWeight(.bold)
                 }
                 .font(.subheadline)

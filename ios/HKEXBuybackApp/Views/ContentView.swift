@@ -60,14 +60,12 @@ final class BuybackViewModel: ObservableObject {
             if selectedCurrency != "ALL" && rec.currency != selectedCurrency {
                 return false
             }
-            let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            guard !q.isEmpty else { return true }
-            let strippedQ = q.drop(while: { $0 == "0" })
-            let strippedCode = rec.code.drop(while: { $0 == "0" })
-            return rec.code.contains(q)
-                || (!strippedQ.isEmpty && strippedCode.contains(strippedQ))
-                || rec.nameZh.lowercased().contains(q)
-                || rec.companyEn.lowercased().contains(q)
+            return StockSearchMatcher.matches(
+                code: rec.code,
+                nameZh: rec.nameZh,
+                companyEn: rec.companyEn,
+                query: searchText
+            )
         }
     }
 
@@ -304,8 +302,13 @@ struct OverviewTabView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: subscription.isPro ? "crown.fill" : "sparkles")
-                            Text(subscription.isPro ? (subscription.hasActiveEntitlement ? "Pro" : "Pro 預覽") : "HK$18/月")
+                            #if DEBUG
+                            Text(subscription.isPro ? (subscription.hasActiveEntitlement ? "Pro" : "Pro 預覽") : "HK$18/月起")
                                 .font(.caption.weight(.bold))
+                            #else
+                            Text(subscription.isPro ? "Pro" : "HK$18/月起")
+                                .font(.caption.weight(.bold))
+                            #endif
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
@@ -714,7 +717,7 @@ struct OverviewTabView: View {
         return VStack(alignment: .leading, spacing: 10) {
             ProSectionHeader(
                 title: "為何勝過港交所網站 100 倍",
-                subtitle: "機構級研究工作流，HK$18/月即享"
+                subtitle: "機構級研究工作流，HK$18/月起即享"
             )
 
             HStack {

@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>技術支援與常見問題 Support &amp; FAQ | 港股回購 Pro</title>
+  <meta name="description" content="港股回購 Pro（HKEX Buyback Pro）技術支援：每日自動更新時間表、iOS 背景更新與自選股通知設定、訂閱恢復與優惠碼兌換、已知數據特性說明。" />
+  <meta name="theme-color" content="#18446C" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#091019" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #f2f4f8;
+      --bg-dark: #091019;
+      --surface-light: #ffffff;
+      --surface-dark: #111a26;
+      --surface-2-light: #eef2f7;
+      --surface-2-dark: #182334;
+      --border-light: rgba(15, 23, 42, 0.1);
+      --border-dark: rgba(255, 255, 255, 0.11);
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --text-2-light: #334155;
+      --text-2-dark: #cbd5e1;
+      --muted-light: #64748b;
+      --muted-dark: #8fa2b8;
+      --navy-light: #18446c;
+      --navy-dark: #5ba2e0;
+      --navy-deep-light: #0e2c49;
+      --navy-deep-dark: #1e4b77;
+      --navy-soft-light: rgba(24, 68, 108, 0.09);
+      --navy-soft-dark: rgba(91, 162, 224, 0.16);
+      --gold-light: #b88318;
+      --gold-dark: #f0b93f;
+      --gold-soft-light: rgba(184, 131, 24, 0.12);
+      --gold-soft-dark: rgba(240, 185, 63, 0.16);
+      --amber-light: #92400e;
+      --amber-dark: #fde68a;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --text-2: var(--text-2-light);
+      --muted: var(--muted-light);
+      --navy: var(--navy-light);
+      --navy-deep: var(--navy-deep-light);
+      --navy-soft: var(--navy-soft-light);
+      --gold: var(--gold-light);
+      --gold-soft: var(--gold-soft-light);
+      --amber-ink: var(--amber-light);
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang HK", "Noto Sans TC", system-ui, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-2: var(--surface-2-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --text-2: var(--text-2-dark);
+        --muted: var(--muted-dark);
+        --navy: var(--navy-dark);
+        --navy-deep: var(--navy-deep-dark);
+        --navy-soft: var(--navy-soft-dark);
+        --gold: var(--gold-dark);
+        --gold-soft: var(--gold-soft-dark);
+        --amber-ink: var(--amber-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --text-2: light-dark(var(--text-2-light), var(--text-2-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --navy: light-dark(var(--navy-light), var(--navy-dark));
+        --navy-deep: light-dark(var(--navy-deep-light), var(--navy-deep-dark));
+        --navy-soft: light-dark(var(--navy-soft-light), var(--navy-soft-dark));
+        --gold: light-dark(var(--gold-light), var(--gold-dark));
+        --gold-soft: light-dark(var(--gold-soft-light), var(--gold-soft-dark));
+        --amber-ink: light-dark(var(--amber-light), var(--amber-dark));
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      accent-color: var(--navy);
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 1rem;
+      text-align: start;
+      overflow-wrap: break-word;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus-visible {
+      position: fixed;
+      inset-block-start: 0.75rem;
+      inset-inline-start: 0.75rem;
+      z-index: 100;
+      padding: 0.6rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--navy-deep);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    :where(a:any-link, summary):focus-visible {
+      outline: 2.5px solid var(--navy);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .site-header {
+      background: linear-gradient(135deg, #18446c 0%, #0e2c49 100%);
+      color: #f8fafc;
+      border-block-end: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .header-inner {
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      min-block-size: 2.5rem;
+    }
+
+    .brand-link:focus-visible {
+      outline-color: #f0b93f;
+    }
+
+    .brand-logo {
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .pro-chip {
+      display: inline-block;
+      padding: 0.1rem 0.42rem;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #d49b2a, #f0c954);
+      color: #1c1300;
+      vertical-align: middle;
+    }
+
+    .site-nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .site-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.25rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      color: rgba(248, 250, 252, 0.9);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .site-nav a:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .site-nav a[aria-current="page"] {
+      background: rgba(240, 185, 63, 0.24);
+      color: #fde68a;
+      font-weight: 600;
+    }
+
+    .site-nav a:focus-visible {
+      outline-color: #f0b93f;
+    }
+
+    @media (pointer: coarse) {
+      .site-nav a,
+      .footer-links a,
+      .cta-link,
+      summary {
+        min-block-size: 2.75rem;
+      }
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      padding: 1.75rem 1.25rem 3rem;
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem 1.5rem 1.35rem;
+      margin-block-end: 1.25rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      margin-block-end: 0.75rem;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.15rem);
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9375rem;
+      max-inline-size: 68ch;
+      text-wrap: pretty;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-block-start: 1.15rem;
+    }
+
+    .cta-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 2.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .cta-primary {
+      background: linear-gradient(135deg, #c9921e, #ebb93f);
+      color: #1c1300;
+    }
+
+    .cta-secondary {
+      background: var(--surface-2);
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem 1.5rem;
+      margin-block-end: 1.1rem;
+    }
+
+    .doc-card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.2rem;
+      line-height: 1.35;
+      color: var(--navy);
+      text-wrap: balance;
+      padding-block-end: 0.45rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .doc-card p,
+    .doc-card li {
+      color: var(--text-2);
+      font-size: 0.95rem;
+      max-inline-size: 72ch;
+      text-wrap: pretty;
+    }
+
+    .doc-card p {
+      margin: 0 0 0.75rem;
+    }
+
+    .doc-card p:last-child,
+    .doc-card ul:last-child,
+    .doc-card ol:last-child {
+      margin-block-end: 0;
+    }
+
+    .doc-card ul,
+    .doc-card ol {
+      margin: 0 0 0.75rem;
+      padding-inline-start: 1.35rem;
+    }
+
+    .doc-card li + li {
+      margin-block-start: 0.35rem;
+    }
+
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+      gap: 0.75rem;
+      margin-block: 0.75rem 0.9rem;
+    }
+
+    .time-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+    }
+
+    .time-val {
+      display: block;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-note {
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    details {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.1rem 1rem;
+    }
+
+    details[open] {
+      background: var(--surface);
+      border-color: rgba(24, 68, 108, 0.28);
+      padding-block-end: 0.95rem;
+    }
+
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+      list-style: none;
+      padding-block: 0.85rem;
+      font-weight: 600;
+      font-size: 0.96rem;
+      color: var(--text);
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      flex-shrink: 0;
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: var(--navy);
+      line-height: 1;
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    details p,
+    details ul {
+      font-size: 0.93rem;
+      color: var(--text-2);
+      margin: 0 0 0.65rem;
+    }
+
+    details p:last-child,
+    details ul:last-child {
+      margin-block-end: 0;
+    }
+
+    .en-block {
+      margin-block-start: 0.75rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border-inline-start: 3px solid var(--navy);
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+
+    .en-block p {
+      margin: 0;
+      font-size: 0.89rem;
+    }
+
+    .en-label {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      margin-block-end: 0.25rem;
+    }
+
+    .disclaimer-box {
+      background: var(--gold-soft);
+      border: 1px solid rgba(184, 131, 24, 0.35);
+      border-inline-start: 4px solid var(--gold);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+      margin-block-start: 0.5rem;
+    }
+
+    .disclaimer-box p {
+      margin: 0 0 0.45rem;
+      color: var(--text);
+      font-size: 0.9125rem;
+    }
+
+    .disclaimer-box p:last-child {
+      margin-block-end: 0;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.875em;
+      background: var(--surface-2);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    a {
+      color: var(--navy);
+      text-underline-offset: 2px;
+    }
+
+    .site-footer {
+      background: var(--surface);
+      border-block-start: 1px solid var(--border);
+      padding: 1.25rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.1rem;
+    }
+
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2rem;
+      color: var(--text-2);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--navy);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .hero-card,
+      .doc-card {
+        padding: 1.15rem 1rem;
+      }
+
+      .header-inner {
+        padding: 0.8rem 1rem;
+      }
+
+      main {
+        padding: 1.2rem 1rem 2.25rem;
+      }
+    }
+
+    @media print {
+      .site-header,
+      .site-nav,
+      .skip-link,
+      .cta-row {
+        display: none;
+      }
+
+      body {
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .hero-card,
+      .doc-card,
+      .disclaimer-box,
+      details {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-heading" class="skip-link visually-hidden">跳至主要內容 / <span lang="en">Skip to main content</span></a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" href="./">
+        <img src="./icon.svg" alt="" class="brand-logo" width="32" height="32" />
+        <span>港股回購 <span class="pro-chip">PRO</span></span>
+      </a>
+      <nav class="site-nav" aria-label="頁面導覽">
+        <ul>
+          <li><a href="./">主頁 / <span lang="en">App</span></a></li>
+          <li><a href="./privacy.html">私隱政策</a></li>
+          <li><a href="./terms.html">使用條款</a></li>
+          <li><a href="./support.html" aria-current="page">技術支援</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-card">
+      <div class="eyebrow">支援中心 · <span lang="en">Help &amp; FAQ</span></div>
+      <h1 id="main-heading" tabindex="-1">技術支援 <span lang="en">Support &amp; FAQ</span></h1>
+      <p class="subtitle">
+        需要協助設定每日自動更新、管理 Apple 訂閱、兌換優惠碼，或想了解港交所回購數據的常見疑問？請查閱以下指引或透過 GitHub Issues 聯絡我們。
+      </p>
+      <div class="cta-row">
+        <a class="cta-link cta-primary" href="https://github.com/gemcodex/hkex-buyback-excel/issues">提交問題回饋 / <span lang="en">Open Issue</span></a>
+        <a class="cta-link cta-secondary" href="./">開啟網頁版 PWA</a>
+      </div>
+    </div>
+
+    <article class="doc-card">
+      <h2>1. 每日自動更新時間表（星期一至五 · 香港時間）</h2>
+      <p>
+        自動化管道每個工作日按以下三個時段抓取香港交易所披露易（HKEXnews）最新回購報表並發布至靜態資料庫：
+      </p>
+      <div class="schedule-grid">
+        <div class="time-tile">
+          <span class="time-val">08:35 HKT</span>
+          <span class="time-note">開市前首輪同步</span>
+        </div>
+        <div class="time-tile">
+          <span class="time-val">10:05 HKT</span>
+          <span class="time-note">晨間補漏與複核</span>
+        </div>
+        <div class="time-tile">
+          <span class="time-val">18:15 HKT</span>
+          <span class="time-note">收市後晚間更新</span>
+        </div>
+      </div>
+      <div class="en-block" lang="en">
+        <span class="en-label">ENGLISH</span>
+        <p>
+          Our automated GitHub Actions pipeline runs 3 times every weekday (Monday–Friday) at <strong>08:35, 10:05, and 18:15 HKT</strong> to ingest the latest HKEXnews daily share buyback reports and publish updated JSON shards and Excel exports. Actual publication timing may vary slightly during public holidays or delayed HKEX filings.
+        </p>
+      </div>
+    </article>
+
+    <article class="doc-card">
+      <h2>2. 常見問題與操作指引 <span lang="en">FAQ</span></h2>
+      <section aria-label="常見問題">
+        <div class="faq-list">
+          <details>
+            <summary>如何開啟 iOS 背景自動更新與自選股通知？ / <span lang="en">Background Refresh &amp; Watchlist Alerts</span></summary>
+            <ol>
+              <li>在 iPhone 打開 <strong>設定 → 一般 → 背景 App 重新整理</strong>，確保總開關及「港股回購 Pro」均為開啟狀態（需非「低電量模式」）。</li>
+              <li>在 App 內的「報表與 Pro」頁面開啟「<strong>每日回購及自選股通知</strong>」，並允許系統通知權限。</li>
+              <li>在任何股票頁將股份加入<strong>自選股（Watchlist）</strong>；當背景更新偵測到新交易日或自選股有新回購申報時，系統會在裝置本機發出通知。</li>
+            </ol>
+            <div class="en-block" lang="en">
+              <span class="en-label">ENGLISH</span>
+              <p>
+                Enable <strong>Settings &gt; General &gt; Background App Refresh</strong> for HKEX Buyback Pro (iOS schedules <code>BGAppRefreshTask</code> refreshes based on power/network conditions). Then open the <strong>報表與 Pro</strong> tab, enable daily buyback &amp; watchlist alerts, and allow notifications. All watchlist checks and alerts run locally on-device with no remote push server.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>如何恢復購買或更換手機？ / <span lang="en">Restore Purchases</span></summary>
+            <p>請確保新裝置登入與原本訂閱相同的 <strong>Apple 帳戶（Apple ID）</strong>，打開港股回購 Pro 的訂閱頁面，點選「<strong>恢復購買（Restore Purchases）</strong>」。StoreKit 2 亦會在 App 啟動時自動同步有效訂閱權益。</p>
+            <div class="en-block" lang="en">
+              <span class="en-label">ENGLISH</span>
+              <p>
+                Sign in with the same Apple Account used for the original subscription, open the Paywall / Pro screen in the app, and tap <strong>Restore Purchases</strong>. StoreKit 2 also refreshes active entitlements automatically on launch.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>如何取消或切換月費／年費訂閱？ / <span lang="en">Manage or Cancel Subscription</span></summary>
+            <p>打開 iPhone「<strong>設定 → 你的名稱（Apple 帳戶）→ 訂閱項目 → 港股回購 Pro</strong>」，即可切換月費（HK$18.00/月）或年費（HK$168.00/年）方案，或取消自動續期。取消須於當期結束前最少 24 小時完成，權益保留至該週期屆滿。</p>
+            <div class="en-block" lang="en">
+              <span class="en-label">ENGLISH</span>
+              <p>
+                Go to <strong>iOS Settings &gt; [Your Name] &gt; Subscriptions &gt; HKEX Buyback Pro</strong> to switch between Monthly (HK$18.00) and Annual (HK$168.00) plans or cancel renewal at least 24 hours before the current period ends.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>如何兌換優惠碼？ / <span lang="en">Redeem Offer Code</span></summary>
+            <p>在 App 的訂閱頁面點選「<strong>兌換優惠碼（Redeem Code）</strong>」，即可喚起 Apple 官方兌換視窗輸入優惠碼。亦可透過 App Store → 頭像 →「兌換禮品卡或代碼」輸入。</p>
+            <div class="en-block" lang="en">
+              <span class="en-label">ENGLISH</span>
+              <p>
+                Tap <strong>Redeem Offer Code</strong> on the in-app subscription screen to open Apple&rsquo;s native redemption sheet, or redeem via the App Store profile menu.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>為何某些港股假期（如 2026-12-25）會有交易日紀錄，但沒有當日 Excel 報表？ / <span lang="en">HK Holidays &amp; A-Share RMB Buybacks</span></summary>
+            <ul>
+              <li><strong>發布日（Publish Date）假期空白檔</strong>：香港公眾假期（如 <code>2026-12-25</code> 聖誕節）港交所披露易可能仍會放置一個 0 筆回購的空白 <code>SRRPT20261225.xls</code> 佔位檔，系統會自動識別並略過該空白發布檔。</li>
+              <li><strong>交易日（Trading Date）內地 A 股回購</strong>：部份 A+H 雙重上市公司的內地 A 股於香港公眾假期期間仍在上交所／深交所正常交易及回購人民幣股份；相關紀錄會在下一個港股開市日（例如 <code>SRRPT20261228.xls</code>）申報並納入資料庫，因此 <code>latest_trading_date</code> 出現 <code>2026-12-25</code> 屬正常現象。</li>
+            </ul>
+            <div class="en-block" lang="en">
+              <span class="en-label">ENGLISH</span>
+              <p>
+                On HK public holidays (e.g., <code>2026-12-25</code>), HKEXnews may publish an empty 0-row stub file (<code>SRRPT20261225.xls</code>), which our pipeline and iOS app automatically skip. However, dual-listed H+A companies can still execute Mainland China A-share RMB buybacks on SSE/SZSE when HK is closed; those rows legitimately appear in the next HKEX filing (<code>SRRPT20261228.xls</code>) under trading date <code>2026-12-25</code>.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>為何個別股份沒有三年財報，或官方原檔有欄位差異？ / <span lang="en">Data Quality &amp; Missing Financials</span></summary>
+            <p>
+              少數房地產投資信託基金（REITs，如 <code>00435</code>、<code>00823</code>、<code>01426</code>）採用與一般企業不同的會計申報結構，可能暫無三年三表摘要。此外，個別發行人於 HKEXnews 原檔偶有填報筆誤（例如 2024-06-11 庫存股改革首日的 <code>01945</code> 與 <code>09959</code>），我們會在 QA 摘要標註異常而不隨意篡改官方原值。
+            </p>
+            <div class="en-block" lang="en">
+              <span class="en-label">ENGLISH</span>
+              <p>
+                Certain REITs (e.g., <code>00435</code>, <code>00823</code>, <code>01426</code>) use reporting formats outside standard 3-year corporate financial templates. Official HKEXnews spreadsheets occasionally contain issuer filing typos (e.g., <code>01945</code> and <code>09959</code> on 2024-06-11); our QA sheet flags discrepancies rather than silently overwriting primary source figures.
+              </p>
+            </div>
+          </details>
+        </div>
+      </section>
+    </article>
+
+    <article class="doc-card">
+      <h2>3. 非投資建議免責聲明 <span lang="en">Non-Investment-Advice Disclaimer</span></h2>
+      <div class="disclaimer-box">
+        <p>
+          港股回購 Pro 僅提供公開數據整理與研究工具，<strong>不構成任何投資意見或買賣證券建議</strong>。所有數據以現狀提供，投資涉及風險，決策前請查閱港交所官方公告及諮詢持牌顧問。
+        </p>
+        <p lang="en">
+          HKEX Buyback Pro provides public data aggregation and research tools only and does <strong>not</strong> offer investment, financial, or trading advice. Always verify official HKEXnews filings before making financial decisions.
+        </p>
+      </div>
+    </article>
+
+    <article class="doc-card">
+      <h2>4. 聯絡與錯誤回報 <span lang="en">Contact &amp; Feedback</span></h2>
+      <p>
+        如發現數據異常、程式錯誤或有功能建議，請於 GitHub Issues 提交詳情（附上股票代碼、日期及 iOS 版本有助加快處理）：
+      </p>
+      <p>
+        <a href="https://github.com/gemcodex/hkex-buyback-excel/issues">https://github.com/gemcodex/hkex-buyback-excel/issues</a>
+      </p>
+      <p>
+        相關文件：<a href="./privacy.html">私隱政策（Privacy Policy）</a> · <a href="./terms.html">使用條款與 EULA（Terms of Use）</a> · <a href="./">返回主應用</a>
+      </p>
+      <div class="en-block" lang="en">
+        <span class="en-label">ENGLISH</span>
+        <p>
+          To report bugs, data discrepancies, or feature requests, please open an issue at <a href="https://github.com/gemcodex/hkex-buyback-excel/issues">github.com/gemcodex/hkex-buyback-excel/issues</a> (including the stock code, trading date, and app version). Related documents: <a href="./privacy.html">Privacy Policy</a>, <a href="./terms.html">Terms of Use &amp; EULA</a>.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2026 港股回購 Pro（HKEX Buyback Pro）</span>
+      <div class="footer-links">
+        <a href="./">返回主應用</a>
+        <a href="./privacy.html">私隱政策</a>
+        <a href="./terms.html">使用條款</a>
+        <a href="./support.html">技術支援</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

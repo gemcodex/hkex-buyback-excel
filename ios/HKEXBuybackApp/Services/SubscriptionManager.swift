@@ -1,20 +1,34 @@
+import Combine
 import Foundation
 import StoreKit
 import UIKit
 
-/// StoreKit 2 auto-renewable subscription manager for 港股回購 Pro (HK$18.00 / 月, 7-day free trial).
+/// StoreKit 2 auto-renewable subscription manager for 港股回購 Pro (HK$18.00 / 月 or HK$168.00 / 年, 7-day free trial).
 @MainActor
 final class SubscriptionManager: ObservableObject {
-    static let productID = "hk.buyback.pro.monthly.18"
-    private static let demoModeKey = "hkex.pro.demoProEnabled"
+    static let monthlyProductID = "hk.buyback.pro.monthly.18"
+    static let yearlyProductID = "hk.buyback.pro.yearly.168"
+    static let productID = monthlyProductID
+    static let allProductIDs: [String] = [monthlyProductID, yearlyProductID]
+    static let annualSavingsPercent: Int = 22
 
-    @Published private(set) var product: Product?
+    #if DEBUG
+    private static let demoModeKey = "hkex.pro.demoProEnabled"
+    #endif
+
+    @Published private(set) var products: [Product] = []
+    @Published var selectedProductID: String = SubscriptionManager.yearlyProductID
+    @Published private(set) var activeProductID: String?
     @Published private(set) var hasActiveEntitlement: Bool = false
+
+    #if DEBUG
     @Published var demoProEnabled: Bool {
         didSet {
             UserDefaults.standard.set(demoProEnabled, forKey: Self.demoModeKey)
         }
     }
+    #endif
+
     @Published private(set) var isLoadingProduct: Bool = false
     @Published private(set) var isPurchasing: Bool = false
     @Published var statusMessage: String?
@@ -23,26 +37,63 @@ final class SubscriptionManager: ObservableObject {
     private var updatesTask: Task<Void, Never>?
 
     var isPro: Bool {
-        hasActiveEntitlement || demoProEnabled
+        #if DEBUG
+        return hasActiveEntitlement || demoProEnabled
+        #else
+        return hasActiveEntitlement
+        #endif
+    }
+
+    var monthlyProduct: Product? {
+        products.first(where: { $0.id == Self.monthlyProductID })
+    }
+
+    var yearlyProduct: Product? {
+        products.first(where: { $0.id == Self.yearlyProductID })
+    }
+
+    var selectedProduct: Product? {
+        product(for: selectedProductID) ?? yearlyProduct ?? monthlyProduct
+    }
+
+    var product: Product? {
+        selectedProduct
+    }
+
+    func product(for id: String) -> Product? {
+        products.first(where: { $0.id == id })
+    }
+
+    func priceDisplay(for id: String) -> String {
+        if let p = product(for: id) {
+            return p.displayPrice
+        }
+        return id == Self.yearlyProductID ? "HK$168.00" : "HK$18.00"
     }
 
     var priceDisplay: String {
-        product?.displayPrice ?? "HK$18.00"
+        priceDisplay(for: selectedProductID)
     }
 
-    var periodLabel: String {
-        guard let sub = product?.subscription else { return "月" }
+    func periodLabel(for id: String) -> String {
+        guard let sub = product(for: id)?.subscription else {
+            return id == Self.yearlyProductID ? "年" : "月"
+        }
         switch sub.subscriptionPeriod.unit {
         case .day: return sub.subscriptionPeriod.value == 7 ? "週" : "\(sub.subscriptionPeriod.value) 日"
         case .week: return sub.subscriptionPeriod.value == 1 ? "週" : "\(sub.subscriptionPeriod.value) 週"
         case .month: return sub.subscriptionPeriod.value == 1 ? "月" : "\(sub.subscriptionPeriod.value) 個月"
         case .year: return sub.subscriptionPeriod.value == 1 ? "年" : "\(sub.subscriptionPeriod.value) 年"
-        @unknown default: return "月"
+        @unknown default: return id == Self.yearlyProductID ? "年" : "月"
         }
     }
 
-    var introOfferText: String {
-        if let intro = product?.subscription?.introductoryOffer, intro.paymentMode == .freeTrial {
+    var periodLabel: String {
+        periodLabel(for: selectedProductID)
+    }
+
+    func introOfferText(for id: String) -> String {
+        if let intro = product(for: id)?.subscription?.introductoryOffer, intro.paymentMode == .freeTrial {
             let v = intro.period.value
             switch intro.period.unit {
             case .day: return "首 \(v) 日免費試用"
@@ -54,8 +105,19 @@ final class SubscriptionManager: ObservableObject {
         return "首 7 日免費試用"
     }
 
+    var introOfferText: String {
+        introOfferText(for: selectedProductID)
+    }
+
+    var activePlanLabel: String? {
+        guard hasActiveEntitlement, let activeProductID else { return nil }
+        return activeProductID == Self.yearlyProductID ? "年費方案" : "月費方案"
+    }
+
     init() {
+        #if DEBUG
         self.demoProEnabled = UserDefaults.standard.bool(forKey: Self.demoModeKey)
+        #endif
         startTransactionListener()
         Task {
             await loadProducts()
@@ -69,7 +131,7 @@ final class SubscriptionManager: ObservableObject {
 
     private func startTransactionListener() {
         updatesTask = Task { [weak self] in
-            for await result in Transaction.updates {
+            for await result in StoreKit.Transaction.updates {
                 guard let self else { return }
                 await self.handleTransactionResult(result)
             }
@@ -81,8 +143,12 @@ final class SubscriptionManager: ObservableObject {
         isLoadingProduct = true
         defer { isLoadingProduct = false }
         do {
-            let products = try await Product.products(for: [Self.productID])
-            product = products.first
+            let loaded = try await Product.products(for: Self.allProductIDs)
+            products = loaded.sorted { lhs, rhs in
+                let lhsRank = lhs.id == Self.yearlyProductID ? 0 : 1
+                let rhsRank = rhs.id == Self.yearlyProductID ? 0 : 1
+                return lhsRank < rhsRank
+            }
         } catch {
             // Silently tolerate offline / Simulator without StoreKit config bound
             errorMessage = nil
@@ -90,41 +156,64 @@ final class SubscriptionManager: ObservableObject {
     }
 
     func refreshEntitlements() async {
-        var foundActive = false
-        for await result in Transaction.currentEntitlements {
+        var activeIDs: Set<String> = []
+        for await result in StoreKit.Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
-               transaction.productID == Self.productID,
+               Self.allProductIDs.contains(transaction.productID),
                transaction.revocationDate == nil {
-                foundActive = true
+                activeIDs.insert(transaction.productID)
             }
         }
-        hasActiveEntitlement = foundActive
+        if activeIDs.contains(Self.yearlyProductID) {
+            activeProductID = Self.yearlyProductID
+            hasActiveEntitlement = true
+        } else if activeIDs.contains(Self.monthlyProductID) {
+            activeProductID = Self.monthlyProductID
+            hasActiveEntitlement = true
+        } else {
+            activeProductID = nil
+            hasActiveEntitlement = false
+        }
     }
 
     func purchase() async {
+        await purchase(productID: selectedProductID)
+    }
+
+    func purchase(productID: String) async {
         errorMessage = nil
         statusMessage = nil
 
-        if product == nil {
+        if product(for: productID) == nil {
             await loadProducts()
         }
-        guard let product else {
+        guard let target = product(for: productID) else {
+            #if DEBUG
             errorMessage = "未能連線 App Store 讀取訂閱產品（請確認 Xcode Scheme 已載入 HKEXBuybackPro.storekit，或暫用下方「預覽 Pro 模式」體驗）。"
+            #else
+            errorMessage = "暫未能連線 App Store 讀取訂閱方案，請檢查網絡連線後再試。"
+            #endif
             return
         }
 
+        await purchase(product: target)
+    }
+
+    func purchase(product targetProduct: Product) async {
+        errorMessage = nil
+        statusMessage = nil
         isPurchasing = true
         defer { isPurchasing = false }
 
         do {
-            let result = try await product.purchase()
+            let result = try await targetProduct.purchase()
             switch result {
             case .success(let verification):
                 switch verification {
                 case .verified(let transaction):
                     await transaction.finish()
-                    hasActiveEntitlement = true
-                    statusMessage = "已成功開通港股回購 Pro（\(priceDisplay)／\(periodLabel)）。"
+                    await refreshEntitlements()
+                    statusMessage = "已成功開通港股回購 Pro（\(priceDisplay(for: targetProduct.id))／\(periodLabel(for: targetProduct.id))）。"
                 case .unverified(_, let verifyError):
                     errorMessage = "交易驗證未能通過：\(verifyError.localizedDescription)"
                 }
@@ -174,12 +263,14 @@ final class SubscriptionManager: ObservableObject {
         }
     }
 
-    private func handleTransactionResult(_ result: VerificationResult<Transaction>) async {
+    private func handleTransactionResult(_ result: VerificationResult<StoreKit.Transaction>) async {
         if case .verified(let transaction) = result {
-            if transaction.productID == Self.productID {
-                hasActiveEntitlement = (transaction.revocationDate == nil)
+            if Self.allProductIDs.contains(transaction.productID) {
+                await transaction.finish()
+                await refreshEntitlements()
+            } else {
+                await transaction.finish()
             }
-            await transaction.finish()
         }
     }
 }

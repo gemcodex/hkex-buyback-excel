@@ -1,9 +1,10 @@
+import Combine
 import Foundation
 
 /// Cloud database, live Tencent quote overlay, disk cache, and watchlist manager for 港股回購 Pro.
 @MainActor
 final class ProDatabaseService: ObservableObject {
-    static let baseURL = URL(string: "https://gemcodex.github.io/hkex-buyback-excel/data/db/")!
+    nonisolated static let baseURL = URL(string: "https://gemcodex.github.io/hkex-buyback-excel/data/db/")!
 
     private static let watchlistKey = "hkex.pro.watchlist"
     private static let lastSyncDateKey = "hkex.pro.lastSyncDate"
@@ -30,6 +31,7 @@ final class ProDatabaseService: ObservableObject {
 
     private var loadedFinancialShards: Set<String> = []
     private var diffStatusLookup: [String: String] = [:]
+    private var isUsingBundledSeed: Bool = false
     private let session: URLSession
     private let cacheDir: URL
 
@@ -43,7 +45,7 @@ final class ProDatabaseService: ObservableObject {
         cfg.timeoutIntervalForResource = 60
         cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
         cfg.httpAdditionalHeaders = [
-            "User-Agent": "HKEXBuybackPro/2.0 (iPhone; iOS)"
+            "User-Agent": "HKEXBuybackPro/2.1.0 (iPhone; iOS)"
         ]
         self.session = URLSession(configuration: cfg)
 
@@ -81,6 +83,12 @@ final class ProDatabaseService: ObservableObject {
     }
 
     private func shouldAutoRefresh() -> Bool {
+        if isUsingBundledSeed {
+            return true
+        }
+        if let expected = manifest?.companyCount, expected > 0, companies.count < expected {
+            return true
+        }
         guard let last = lastSyncDate else { return true }
         if Date().timeIntervalSince(last) >= Self.autoRefreshInterval {
             return true
@@ -100,14 +108,15 @@ final class ProDatabaseService: ObservableObject {
             let manifestData = try await fetchData(relativePath: "manifest.json")
             let decodedManifest = try JSONDecoder().decode(ProManifest.self, from: manifestData)
 
+            let expectedCount = decodedManifest.companyCount ?? 0
             let manifestChanged = forceRefresh
                 || prevUpdatedAt != decodedManifest.updatedAtHkt
                 || companies.isEmpty
+                || isUsingBundledSeed
+                || (expectedCount > 0 && companies.count < expectedCount)
                 || diffLatest == nil
 
-            self.manifest = decodedManifest
-            saveToDisk(manifestData, filename: "manifest.json")
-
+            let persistedAll: Bool
             if manifestChanged {
                 // Invalidate lazy shards when DB version changes
                 if prevUpdatedAt != decodedManifest.updatedAtHkt || forceRefresh {
@@ -124,19 +133,30 @@ final class ProDatabaseService: ObservableObject {
                 let decodedCompanies = try decodeCompanies(from: compData)
                 let decodedDiff = try JSONDecoder().decode(TradingDayDiffResponse.self, from: diffData)
 
+                self.manifest = decodedManifest
                 self.companies = decodedCompanies
                 self.companiesByCode = Dictionary(uniqueKeysWithValues: decodedCompanies.map { ($0.code, $0) })
+                self.isUsingBundledSeed = false
                 self.diffLatest = decodedDiff
                 rebuildDiffStatusLookup()
 
-                saveToDisk(compData, filename: "companies.json")
-                saveToDisk(diffData, filename: "diff_latest.json")
-                UserDefaults.standard.set(decodedManifest.updatedAtHkt, forKey: Self.cachedUpdatedAtKey)
+                let compSaved = saveToDisk(compData, filename: "companies.json")
+                let diffSaved = saveToDisk(diffData, filename: "diff_latest.json")
+                let manifestSaved = saveToDisk(manifestData, filename: "manifest.json")
+                persistedAll = compSaved && diffSaved && manifestSaved
+                if persistedAll {
+                    UserDefaults.standard.set(decodedManifest.updatedAtHkt, forKey: Self.cachedUpdatedAtKey)
+                }
+            } else {
+                self.manifest = decodedManifest
+                persistedAll = saveToDisk(manifestData, filename: "manifest.json")
             }
 
-            let now = Date()
-            self.lastSyncDate = now
-            UserDefaults.standard.set(now, forKey: Self.lastSyncDateKey)
+            if persistedAll {
+                let now = Date()
+                self.lastSyncDate = now
+                UserDefaults.standard.set(now, forKey: Self.lastSyncDateKey)
+            }
 
             Task { await self.refreshLiveQuotes() }
         } catch {
@@ -156,6 +176,7 @@ final class ProDatabaseService: ObservableObject {
         manifest = nil
         companies = []
         companiesByCode = [:]
+        isUsingBundledSeed = false
         diffLatest = nil
         diffStatusLookup = [:]
         financialsCache = [:]
@@ -526,6 +547,38 @@ final class ProDatabaseService: ObservableObject {
 
     // MARK: - Private Helpers
 
+    private struct SeedOverviewBundle: Decodable {
+        let manifest: ProManifest?
+        let companies: [ProCompanySummary]?
+        let diffLatest: TradingDayDiffResponse?
+
+        enum CodingKeys: String, CodingKey {
+            case manifest
+            case companies
+            case diffLatest = "diff_latest"
+        }
+    }
+
+    func reloadFromDiskIfNewer() {
+        let diskUpdatedAt = UserDefaults.standard.string(forKey: Self.cachedUpdatedAtKey)
+        let hasDiskTimestamp = (diskUpdatedAt?.isEmpty == false)
+        let expectedCount = manifest?.companyCount ?? 0
+        let needsUpgradeFromSeed = isUsingBundledSeed
+            || (expectedCount > 0 && companies.count < expectedCount)
+        if hasDiskTimestamp && (diskUpdatedAt != manifest?.updatedAtHkt || needsUpgradeFromSeed) {
+            let prevUpdatedAt = manifest?.updatedAtHkt
+            loadDiskCacheImmediately()
+            if let ts = UserDefaults.standard.object(forKey: Self.lastSyncDateKey) as? Date {
+                self.lastSyncDate = ts
+            }
+            if diskUpdatedAt != prevUpdatedAt {
+                financialsCache.removeAll()
+                loadedFinancialShards.removeAll()
+                loadedLedgerYears.removeAll()
+            }
+        }
+    }
+
     private func loadDiskCacheImmediately() {
         if let mData = loadFromDisk(filename: "manifest.json"),
            let m = try? JSONDecoder().decode(ProManifest.self, from: mData) {
@@ -535,9 +588,37 @@ final class ProDatabaseService: ObservableObject {
            let list = try? decodeCompanies(from: cData) {
             self.companies = list
             self.companiesByCode = Dictionary(uniqueKeysWithValues: list.map { ($0.code, $0) })
+            self.isUsingBundledSeed = false
         }
         if let dData = loadFromDisk(filename: "diff_latest.json"),
            let d = try? JSONDecoder().decode(TradingDayDiffResponse.self, from: dData) {
+            self.diffLatest = d
+            rebuildDiffStatusLookup()
+        }
+
+        // Fall back to bundled offline seed ONLY when disk cache is absent or incomplete.
+        // Intentionally do NOT write `cachedUpdatedAtKey` or `lastSyncDateKey`, so the
+        // first online `syncFromCloud()` upgrades seamlessly to the full database.
+        if self.manifest == nil || self.companies.isEmpty || self.diffLatest == nil {
+            loadBundledSeedIfNeeded()
+        }
+    }
+
+    private func loadBundledSeedIfNeeded() {
+        guard let url = Bundle.main.url(forResource: "seed_overview", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let seed = try? JSONDecoder().decode(SeedOverviewBundle.self, from: data) else {
+            return
+        }
+        if self.manifest == nil, let m = seed.manifest {
+            self.manifest = m
+        }
+        if self.companies.isEmpty, let list = seed.companies, !list.isEmpty {
+            self.companies = list
+            self.companiesByCode = Dictionary(uniqueKeysWithValues: list.map { ($0.code, $0) })
+            self.isUsingBundledSeed = true
+        }
+        if self.diffLatest == nil, let d = seed.diffLatest {
             self.diffLatest = d
             rebuildDiffStatusLookup()
         }
@@ -579,9 +660,15 @@ final class ProDatabaseService: ObservableObject {
         return data
     }
 
-    private func saveToDisk(_ data: Data, filename: String) {
+    @discardableResult
+    private func saveToDisk(_ data: Data, filename: String) -> Bool {
         let url = cacheDir.appendingPathComponent(filename)
-        try? data.write(to: url, options: .atomic)
+        do {
+            try data.write(to: url, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func loadFromDisk(filename: String) -> Data? {

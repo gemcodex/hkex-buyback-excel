@@ -187,6 +187,25 @@
     return /^\d+$/.test(s) ? s.padStart(5, "0") : s.toUpperCase();
   }
 
+  function matchesStockQuery(item, rawQuery, includeCurrency = false) {
+    const q = String(rawQuery ?? "").trim().toLowerCase();
+    if (!q) return true;
+    const code = normCode(item?.code);
+    const nameZh = String(item?.name_zh ?? "").toLowerCase();
+    const companyEn = String(item?.company_en ?? "").toLowerCase();
+    if (/^\d{1,5}$/.test(q)) {
+      return code === q.padStart(5, "0") || nameZh.includes(q) || companyEn.includes(q);
+    }
+    if (
+      code.toLowerCase().includes(q) ||
+      nameZh.includes(q) ||
+      companyEn.includes(q)
+    ) {
+      return true;
+    }
+    return includeCurrency && String(item?.currency ?? "").toLowerCase().includes(q);
+  }
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -1726,8 +1745,6 @@
   }
 
   function getScreenedCompanies() {
-    const q = state.scrQuery.trim().toLowerCase();
-    const stripped = q.replace(/^0+/, "");
     const minAmt = state.scrMinAmtYi !== "" ? Number(state.scrMinAmtYi) * 1e8 : null;
     const minBy = state.scrMinBuybackYield !== "" ? Number(state.scrMinBuybackYield) : null;
     const minSy = state.scrMinSy !== "" ? Number(state.scrMinSy) : null;
@@ -1738,14 +1755,7 @@
     const minRoe = state.scrMinRoe !== "" ? Number(state.scrMinRoe) : null;
 
     const list = state.companies.filter((c) => {
-      if (q) {
-        const hit =
-          (c.code || "").toLowerCase().includes(q) ||
-          (stripped && (c.code || "").replace(/^0+/, "").includes(stripped)) ||
-          (c.name_zh || "").toLowerCase().includes(q) ||
-          (c.company_en || "").toLowerCase().includes(q);
-        if (!hit) return false;
-      }
+      if (!matchesStockQuery(c, state.scrQuery)) return false;
       if (state.scrWatchOnly && !state.watchlist.has(normCode(c.code))) return false;
       if (minAmt != null && periodAmount(c, state.scrPeriod) < minAmt) return false;
       if (minBy != null && (c.buyback_yield_ttm_pct ?? -1) < minBy) return false;
@@ -2149,15 +2159,9 @@
     const drop = document.getElementById("company-switch-drop");
     if (inp && drop) {
       const showMatches = () => {
-        const q = inp.value.trim().toLowerCase();
-        const stripped = q.replace(/^0+/, "");
+        const q = inp.value.trim();
         const matches = (q
-          ? state.companies.filter((x) =>
-              (x.code || "").toLowerCase().includes(q) ||
-              (stripped && (x.code || "").replace(/^0+/, "").includes(stripped)) ||
-              (x.name_zh || "").toLowerCase().includes(q) ||
-              (x.company_en || "").toLowerCase().includes(q)
-            )
+          ? state.companies.filter((x) => matchesStockQuery(x, q))
           : state.companies
         ).slice(0, 12);
 
@@ -3076,9 +3080,6 @@
     const cnt = document.getElementById("excel-result-count");
     if (!r || !vp) return;
 
-    const q = state.excelQuery.trim().toLowerCase();
-    const stripped = q.replace(/^0+/, "");
-
     if (ANALYSIS_SHEETS.has(state.excelSheet)) {
       let list =
         state.excelSheet === "raw"
@@ -3091,14 +3092,8 @@
               ? [...r.sorted_by_amount_records]
               : [...(r.records || [])].sort((a, b) => currencyRank(a.currency) - currencyRank(b.currency) || (b.aggregate_price ?? 0) - (a.aggregate_price ?? 0));
 
-      if (q) {
-        list = list.filter((rec) =>
-          (rec.code || "").toLowerCase().includes(q) ||
-          (stripped && (rec.code || "").replace(/^0+/, "").includes(stripped)) ||
-          (rec.name_zh || "").toLowerCase().includes(q) ||
-          (rec.company_en || "").toLowerCase().includes(q) ||
-          (rec.currency || "").toLowerCase().includes(q)
-        );
+      if (state.excelQuery.trim()) {
+        list = list.filter((rec) => matchesStockQuery(rec, state.excelQuery, true));
       }
       if (cnt) cnt.textContent = `${list.length} 筆`;
       if (!list.length) { vp.innerHTML = `<div class="status-box">找不到符合條件的回購紀錄。</div>`; return; }

@@ -74,7 +74,7 @@ struct CompanyFinancial360View: View {
                     } else {
                         ProLockBannerCard(
                             title: "解鎖 \(comp.code) \(comp.nameZh) 三年三表與 2024–2026 回購明細",
-                            subtitle: "免費版完整開放 00700 騰訊控股與 00005 匯豐控股示範。升級港股回購 Pro（HK$18/月）解鎖全部港股損益表、資產負債表、現金流量表與歷史逐日成交紀錄。"
+                            subtitle: "免費版完整開放 00700 騰訊控股與 00005 匯豐控股示範。升級港股回購 Pro（HK$18/月起）解鎖全部港股損益表、資產負債表、現金流量表與歷史逐日成交紀錄。"
                         ) {
                             onOpenProTab()
                         }

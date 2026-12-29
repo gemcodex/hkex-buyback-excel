@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>使用條款及最終用戶許可協議 Terms of Use &amp; EULA | 港股回購 Pro</title>
+  <meta name="description" content="港股回購 Pro（HKEX Buyback Pro）使用條款、Apple 自動續期訂閱披露（Guideline 3.1.2(c)）、非投資建議免責聲明及數據來源歸屬。" />
+  <meta name="theme-color" content="#18446C" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#091019" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #f2f4f8;
+      --bg-dark: #091019;
+      --surface-light: #ffffff;
+      --surface-dark: #111a26;
+      --surface-2-light: #eef2f7;
+      --surface-2-dark: #182334;
+      --border-light: rgba(15, 23, 42, 0.1);
+      --border-dark: rgba(255, 255, 255, 0.11);
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --text-2-light: #334155;
+      --text-2-dark: #cbd5e1;
+      --muted-light: #64748b;
+      --muted-dark: #8fa2b8;
+      --navy-light: #18446c;
+      --navy-dark: #5ba2e0;
+      --navy-deep-light: #0e2c49;
+      --navy-deep-dark: #1e4b77;
+      --gold-light: #b88318;
+      --gold-dark: #f0b93f;
+      --gold-soft-light: rgba(184, 131, 24, 0.12);
+      --gold-soft-dark: rgba(240, 185, 63, 0.16);
+      --amber-light: #92400e;
+      --amber-dark: #fde68a;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --text-2: var(--text-2-light);
+      --muted: var(--muted-light);
+      --navy: var(--navy-light);
+      --navy-deep: var(--navy-deep-light);
+      --gold: var(--gold-light);
+      --gold-soft: var(--gold-soft-light);
+      --amber-ink: var(--amber-light);
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang HK", "Noto Sans TC", system-ui, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-2: var(--surface-2-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --text-2: var(--text-2-dark);
+        --muted: var(--muted-dark);
+        --navy: var(--navy-dark);
+        --navy-deep: var(--navy-deep-dark);
+        --gold: var(--gold-dark);
+        --gold-soft: var(--gold-soft-dark);
+        --amber-ink: var(--amber-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --text-2: light-dark(var(--text-2-light), var(--text-2-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --navy: light-dark(var(--navy-light), var(--navy-dark));
+        --navy-deep: light-dark(var(--navy-deep-light), var(--navy-deep-dark));
+        --gold: light-dark(var(--gold-light), var(--gold-dark));
+        --gold-soft: light-dark(var(--gold-soft-light), var(--gold-soft-dark));
+        --amber-ink: light-dark(var(--amber-light), var(--amber-dark));
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      accent-color: var(--navy);
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 1rem;
+      text-align: start;
+      overflow-wrap: break-word;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus-visible {
+      position: fixed;
+      inset-block-start: 0.75rem;
+      inset-inline-start: 0.75rem;
+      z-index: 100;
+      padding: 0.6rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--navy-deep);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    :where(a:any-link, summary):focus-visible {
+      outline: 2.5px solid var(--navy);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    .site-header {
+      background: linear-gradient(135deg, #18446c 0%, #0e2c49 100%);
+      color: #f8fafc;
+      border-block-end: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .header-inner {
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      min-block-size: 2.5rem;
+    }
+
+    .brand-link:focus-visible {
+      outline-color: #f0b93f;
+    }
+
+    .brand-logo {
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .pro-chip {
+      display: inline-block;
+      padding: 0.1rem 0.42rem;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #d49b2a, #f0c954);
+      color: #1c1300;
+      vertical-align: middle;
+    }
+
+    .site-nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .site-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.25rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      color: rgba(248, 250, 252, 0.9);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .site-nav a:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .site-nav a[aria-current="page"] {
+      background: rgba(240, 185, 63, 0.24);
+      color: #fde68a;
+      font-weight: 600;
+    }
+
+    .site-nav a:focus-visible {
+      outline-color: #f0b93f;
+    }
+
+    @media (pointer: coarse) {
+      .site-nav a,
+      .footer-links a {
+        min-block-size: 2.75rem;
+      }
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      padding: 1.75rem 1.25rem 3rem;
+    }
+
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem 1.5rem 1.35rem;
+      margin-block-end: 1.25rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      color: var(--amber-ink);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      margin-block-end: 0.75rem;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.15rem);
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9375rem;
+      max-inline-size: 68ch;
+      text-wrap: pretty;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.25rem;
+      margin-block-start: 1rem;
+      padding-block-start: 0.9rem;
+      border-block-start: 1px solid var(--border);
+      font-size: 0.875rem;
+      color: var(--text-2);
+    }
+
+    .disclaimer-banner {
+      background: var(--gold-soft);
+      border: 1px solid rgba(184, 131, 24, 0.38);
+      border-inline-start: 4px solid var(--gold);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem 1.35rem;
+      margin-block-end: 1.25rem;
+    }
+
+    .disclaimer-banner h2 {
+      margin: 0 0 0.45rem;
+      font-size: 1.1rem;
+      color: var(--amber-ink);
+    }
+
+    .disclaimer-banner p {
+      margin: 0 0 0.5rem;
+      font-size: 0.9375rem;
+      color: var(--text);
+      max-inline-size: 72ch;
+      text-wrap: pretty;
+    }
+
+    .disclaimer-banner p:last-child {
+      margin-block-end: 0;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+      gap: 0.9rem;
+      margin-block: 0.85rem 1rem;
+    }
+
+    .plan-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+    }
+
+    .plan-card.recommended {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px rgba(184, 131, 24, 0.25);
+    }
+
+    .plan-badge {
+      display: inline-block;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d49b2a, #f0c954);
+      color: #1c1300;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-block-end: 0.45rem;
+    }
+
+    .plan-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin: 0 0 0.25rem;
+      color: var(--text);
+    }
+
+    .plan-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      margin: 0 0 0.25rem;
+    }
+
+    .plan-meta {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.4rem 1.5rem;
+      margin-block-end: 1.1rem;
+    }
+
+    .doc-card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.2rem;
+      line-height: 1.35;
+      color: var(--navy);
+      text-wrap: balance;
+      padding-block-end: 0.45rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .doc-card p,
+    .doc-card li {
+      color: var(--text-2);
+      font-size: 0.95rem;
+      max-inline-size: 72ch;
+      text-wrap: pretty;
+    }
+
+    .doc-card p {
+      margin: 0 0 0.75rem;
+    }
+
+    .doc-card p:last-child,
+    .doc-card ul:last-child {
+      margin-block-end: 0;
+    }
+
+    .doc-card ul {
+      margin: 0 0 0.75rem;
+      padding-inline-start: 1.3rem;
+    }
+
+    .doc-card li + li {
+      margin-block-start: 0.35rem;
+    }
+
+    .en-block {
+      margin-block-start: 0.9rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border-inline-start: 3px solid var(--navy);
+    }
+
+    .en-block p,
+    .en-block li {
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+
+    .en-block p:last-child,
+    .en-block ul:last-child {
+      margin-block-end: 0;
+    }
+
+    .en-label {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      margin-block-end: 0.3rem;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.875em;
+      background: var(--surface-2);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    a {
+      color: var(--navy);
+      text-underline-offset: 2px;
+    }
+
+    .site-footer {
+      background: var(--surface);
+      border-block-start: 1px solid var(--border);
+      padding: 1.25rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .footer-inner {
+      max-inline-size: 56rem;
+      margin-inline: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.1rem;
+    }
+
+    .footer-links a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2rem;
+      color: var(--text-2);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--navy);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .hero-card,
+      .doc-card,
+      .disclaimer-banner {
+        padding: 1.15rem 1rem;
+      }
+
+      .header-inner {
+        padding: 0.8rem 1rem;
+      }
+
+      main {
+        padding: 1.2rem 1rem 2.25rem;
+      }
+    }
+
+    @media print {
+      .site-header,
+      .site-nav,
+      .skip-link {
+        display: none;
+      }
+
+      body {
+        background: #ffffff;
+        color: #000000;
+      }
+
+      .hero-card,
+      .doc-card,
+      .disclaimer-banner,
+      .plan-card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-heading" class="skip-link visually-hidden">跳至主要內容 / <span lang="en">Skip to main content</span></a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" href="./">
+        <img src="./icon.svg" alt="" class="brand-logo" width="32" height="32" />
+        <span>港股回購 <span class="pro-chip">PRO</span></span>
+      </a>
+      <nav class="site-nav" aria-label="頁面導覽">
+        <ul>
+          <li><a href="./">主頁 / <span lang="en">App</span></a></li>
+          <li><a href="./privacy.html">私隱政策</a></li>
+          <li><a href="./terms.html" aria-current="page">使用條款</a></li>
+          <li><a href="./support.html">技術支援</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-card">
+      <div class="eyebrow">Apple App Store 訂閱條款與 EULA</div>
+      <h1 id="main-heading" tabindex="-1">使用條款 <span lang="en">Terms of Use &amp; EULA</span></h1>
+      <p class="subtitle">
+        下載、安裝或使用港股回購 Pro（<span lang="en">HKEX Buyback Pro</span>）即代表你同意以下條款、自動續期訂閱規則及 Apple 標準最終用戶許可協議（Standard EULA）。
+      </p>
+      <div class="meta-row">
+        <span>生效日期：<time datetime="2026-12-28">2026-12-28</time></span>
+        <span>訂閱群組：<code>21500001</code></span>
+      </div>
+    </div>
+
+    <section class="disclaimer-banner" aria-labelledby="disclaimer-heading">
+      <h2 id="disclaimer-heading">重要聲明：非投資建議免責聲明 / <span lang="en">Not Investment Advice</span></h2>
+      <p>
+        本應用程式所載一切回購紀錄、成交均價、三年三表財務摘要、估值比率及統計指標<strong>僅供一般資訊及學術／研究參考，絕不構成任何投資意見、要約、招攬或買賣證券建議</strong>。開發者並非香港證券及期貨事務監察委員會（SFC）持牌人或註冊投資顧問。過往股份回購紀錄不代表未來股價表現；作出任何投資決定前，請自行核對官方公告及諮詢合資格專業顧問。
+      </p>
+      <p lang="en">
+        <strong>Finance Disclaimer:</strong> All buyback records, VWAP anchors, 3-year financial summaries, valuation ratios, and screening metrics provided in this app are for <strong>informational and research purposes only</strong> and do <strong>not</strong> constitute financial, investment, legal, or tax advice, nor a solicitation or recommendation to buy or sell any security. Historical buybacks do not guarantee future price performance. Always verify primary filings and consult a licensed professional before making investment decisions.
+      </p>
+    </section>
+
+    <article class="doc-card">
+      <h2>1. 自動續期訂閱方案與條款（Apple Guideline 3.1.2(c)）</h2>
+      <p>港股回購 Pro 提供以下兩項自動續期訂閱方案（訂閱群組 <code>21500001</code>，支援「家人共享 / Family Sharing」）：</p>
+
+      <div class="plan-grid">
+        <div class="plan-card">
+          <p class="plan-name">港股回購 Pro 月費</p>
+          <p class="plan-price">HK$18.00 / 月</p>
+          <p class="plan-meta">產品識別碼：<code>hk.buyback.pro.monthly.18</code><br />合資格新用戶享 7 天免費試用</p>
+        </div>
+        <div class="plan-card recommended">
+          <span class="plan-badge">慳約 22% · 推薦</span>
+          <p class="plan-name">港股回購 Pro 年費</p>
+          <p class="plan-price">HK$168.00 / 年</p>
+          <p class="plan-meta">產品識別碼：<code>hk.buyback.pro.yearly.168</code><br />合資格新用戶享 7 天免費試用</p>
+        </div>
+      </div>
+
+      <ul>
+        <li><strong>扣款時間</strong>：確認購買後（或 7 天免費試用期屆滿時，視乎是否合資格），費用將直接從你的 <strong>Apple 帳戶（Apple Account / Apple ID）</strong> 扣除。實際貨幣與價格以你所在地區 App Store 顯示為準。</li>
+        <li><strong>自動續期</strong>：除非你在當期訂閱結束前<strong>至少 24 小時</strong>取消自動續期，否則訂閱將自動續期。</li>
+        <li><strong>續期收費</strong>：Apple 會在當期訂閱結束前的 24 小時內向你的帳戶收取續期費用，並確認續期金額。</li>
+        <li><strong>管理與取消</strong>：你可隨時前往 iPhone 的「<strong>設定 → 你的名稱（Apple 帳戶）→ 訂閱項目</strong>」管理方案或取消自動續期。取消後，你仍可使用 Pro 功能直至目前計費週期結束。</li>
+        <li><strong>免費試用規定</strong>：免費試用期內未使用的部分，會在你購買正式訂閱方案時自動失效。</li>
+        <li><strong>退款與恢復購買</strong>：所有退款申請由 Apple App Store 處理；更換裝置或重新安裝 App 後，可在訂閱頁點選「恢復購買」。</li>
+      </ul>
+
+      <div class="en-block" lang="en">
+        <span class="en-label">ENGLISH — AUTO-RENEWABLE SUBSCRIPTIONS (GUIDELINE 3.1.2(c))</span>
+        <ul>
+          <li><strong>Plans:</strong> HKEX Buyback Pro Monthly (<strong>HK$18.00/month</strong>, <code>hk.buyback.pro.monthly.18</code>) and HKEX Buyback Pro Annual (<strong>HK$168.00/year</strong>, save ~22%, <code>hk.buyback.pro.yearly.168</code>), both offering a <strong>7-day free trial</strong> for eligible new subscribers and supporting Family Sharing.</li>
+          <li><strong>Billing &amp; Renewal:</strong> Payment is charged to your Apple Account at confirmation of purchase (or after the free trial ends). Subscriptions automatically renew unless turned off at least <strong>24 hours before the end of the current period</strong>. Your account will be charged for renewal within 24 hours prior to the end of the current period at the rate of your selected plan.</li>
+          <li><strong>Manage / Cancel:</strong> You can manage or cancel your subscription at any time in <strong>iOS Settings &gt; [Your Name] &gt; Subscriptions</strong>. Any unused portion of a free trial period will be forfeited when you purchase a subscription. Local pricing displayed in the App Store governs.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="doc-card">
+      <h2>2. Apple 標準最終用戶許可協議（EULA）</h2>
+      <p>
+        本 iOS 應用程式受 Apple 標準最終用戶許可協議（Apple Standard EULA）約束。如本條款與 Apple Standard EULA 之間存在任何衝突，就 Apple 作為 App Store 平台所強制適用的權利而言，以 Apple Standard EULA 為準：
+      </p>
+      <p>
+        <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">https://www.apple.com/legal/internet-services/itunes/dev/stdeula/</a>
+      </p>
+      <div class="en-block" lang="en">
+        <span class="en-label">ENGLISH</span>
+        <p>
+          Your use of the iOS app is governed by the <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple Standard End User License Agreement (EULA)</a>, in addition to these Terms of Use.
+        </p>
+      </div>
+    </article>
+
+    <article class="doc-card">
+      <h2>3. 數據來源歸屬與準確性說明</h2>
+      <p>本應用程式整合並展示的公開數據來源包括：</p>
+      <ul>
+        <li><strong>香港交易所披露易（HKEXnews）</strong>：<a href="https://www.hkexnews.hk">https://www.hkexnews.hk</a> — 每日股份回購報告（<code>SRRPTYYYYMMDD.xls</code>）及上市公司公告。所有官方數據版權歸香港交易及結算所有限公司及相關發行人所有。</li>
+        <li><strong>東方財富 F10（Eastmoney F10）</strong> — 用作參考之三年財務報表（損益表、資產負債表、現金流量表）及估值指標輔助數據。</li>
+      </ul>
+      <p>
+        雖然我們設有多項自動化品質檢查機制，惟官方申報表格偶有發行人筆誤（例如取消股份與庫存股份欄位誤填）、跨境假期差異（例如港股休市期間的內地 A 股人民幣回購申報），或匯率換算誤差。本服務以<strong>「現狀」（As Is）</strong>提供，我們不保證所有數據完全即時、無遺漏或零錯誤。
+      </p>
+      <div class="en-block" lang="en">
+        <span class="en-label">ENGLISH</span>
+        <p>
+          Data is sourced from <strong>HKEXnews</strong> (<a href="https://www.hkexnews.hk">hkexnews.hk</a>) daily share buyback reports (<code>SRRPTYYYYMMDD.xls</code>) and public disclosures, supplemented by <strong>Eastmoney F10</strong> for 3-year financial reference statements. All trademarks and filings belong to their respective owners. Content is provided <strong>&ldquo;as is&rdquo;</strong> without warranties of accuracy, completeness, or uninterrupted availability; issuer filing typos, holiday schedules, and FX conversions may introduce discrepancies.
+        </p>
+      </div>
+    </article>
+
+    <article class="doc-card">
+      <h2>4. 責任限制與適用參考</h2>
+      <p>
+        在適用法律允許的最大範圍內，開發者就你因使用或無法使用本應用程式、依賴本應用程式任何數據或分析結果、服務中斷或第三方來源延誤而引致的任何直接、間接、附帶、特別或後果性損失（包括投資虧損），概不承擔任何法律責任。
+      </p>
+      <p>
+        本條款以<strong>香港特別行政區法律</strong>作為一般參考準則（惟不得削弱 Apple App Store 條款及你所在地強制性消費者保護法例賦予的權利）。本條款與我們的 <a href="./privacy.html">私隱政策</a> 共同構成使用規範。
+      </p>
+      <div class="en-block" lang="en">
+        <span class="en-label">ENGLISH</span>
+        <p>
+          To the maximum extent permitted by applicable law, the developer shall not be liable for any direct, indirect, incidental, consequential, or trading losses arising from your use of or inability to use the app, or reliance on any data displayed herein. These Terms are guided by the laws of the <strong>Hong Kong SAR</strong>, without limiting mandatory consumer rights or Apple App Store terms in your jurisdiction. See also our <a href="./privacy.html">Privacy Policy</a>.
+        </p>
+      </div>
+    </article>
+
+    <article class="doc-card">
+      <h2>5. 條款修訂與聯絡方式</h2>
+      <p>
+        我們可能因應功能更新、法規變動或 App Store 規定而修訂本條款，並於本頁更新生效日期。如有查詢，請前往 <a href="./support.html">技術支援頁面</a> 或 <a href="https://github.com/gemcodex/hkex-buyback-excel/issues">GitHub Issues</a> 聯絡我們。
+      </p>
+      <div class="en-block" lang="en">
+        <span class="en-label">ENGLISH</span>
+        <p>
+          We may update these Terms periodically; the latest version and effective date will always appear on this page. For questions, visit our <a href="./support.html">Support page</a> or file an issue at <a href="https://github.com/gemcodex/hkex-buyback-excel/issues">github.com/gemcodex/hkex-buyback-excel/issues</a>.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2026 港股回購 Pro（HKEX Buyback Pro）</span>
+      <div class="footer-links">
+        <a href="./">返回主應用</a>
+        <a href="./privacy.html">私隱政策</a>
+        <a href="./terms.html">使用條款</a>
+        <a href="./support.html">技術支援</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

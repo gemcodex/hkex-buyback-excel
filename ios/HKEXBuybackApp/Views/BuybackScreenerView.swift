@@ -91,18 +91,15 @@ struct BuybackScreenerView: View {
     @State private var showingFilterSheet = false
 
     private var filteredCompanies: [ProCompanySummary] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let strippedQ = q.drop(while: { $0 == "0" })
-
         let matched = db.companies.filter { c in
-            // Search box
-            if !q.isEmpty {
-                let strippedCode = c.code.drop(while: { $0 == "0" })
-                let hit = c.code.contains(q)
-                    || (!strippedQ.isEmpty && strippedCode.contains(strippedQ))
-                    || c.nameZh.lowercased().contains(q)
-                    || c.companyEn.lowercased().contains(q)
-                if !hit { return false }
+            // Search box (exact 5-digit zero-padded match for pure-digit queries)
+            if !StockSearchMatcher.matches(
+                code: c.code,
+                nameZh: c.nameZh,
+                companyEn: c.companyEn,
+                query: searchText
+            ) {
+                return false
             }
 
             // Preset rules
@@ -191,7 +188,7 @@ struct BuybackScreenerView: View {
                     if preset != .all && !subscription.isPro {
                         ProLockBannerCard(
                             title: "解鎖四大回購大師策略預設",
-                            subtitle: "「\(preset.rawValue)」屬 Pro 專屬量化策略。升級 HK$18/月即享全部預設策略與 12 項進階財務篩選。"
+                            subtitle: "「\(preset.rawValue)」屬 Pro 專屬量化策略。升級 HK$18/月起即享全部預設策略與 12 項進階財務篩選。"
                         ) {
                             onOpenProTab()
                         }

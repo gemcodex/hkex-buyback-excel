@@ -1,0 +1,169 @@
+name: iOS Build & App Store Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-appstore-release.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-appstore-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  xcode-build-verify:
+    name: Xcode 16 Simulator Build (Debug + Release)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Build Debug (iOS Simulator)
+        run: |
+          xcodebuild -project ios/HKEXBuybackApp.xcodeproj \
+            -scheme HKEXBuybackApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Build Release (iOS Simulator)
+        run: |
+          xcodebuild -project ios/HKEXBuybackApp.xcodeproj \
+            -scheme HKEXBuybackApp \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+  check-asc-secrets:
+    name: Check App Store Connect Secrets
+    runs-on: ubuntu-latest
+    needs: xcode-build-verify
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          TEAM_TRIM="${APPLE_TEAM_ID//[[:space:]]/}"
+          KEY_TRIM="${ASC_KEY_ID//[[:space:]]/}"
+          ISSUER_TRIM="${ASC_ISSUER_ID//[[:space:]]/}"
+          P8_TRIM="${ASC_KEY_P8_BASE64//[[:space:]]/}"
+          if [ -n "$TEAM_TRIM" ] && [ -n "$KEY_TRIM" ] && [ -n "$ISSUER_TRIM" ] && [ -n "$P8_TRIM" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::App Store Connect signing secrets not configured; skipping archive & upload."
+          fi
+
+  appstore-archive-upload:
+    name: Archive, Export & Upload to App Store Connect
+    runs-on: macos-15
+    needs: check-asc-secrets
+    if: needs.check-asc-secrets.outputs.ready == 'true'
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Install App Store Connect API Key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          python3 - <<'PY'
+          import base64
+          import os
+          import pathlib
+
+          key_id = os.environ["ASC_KEY_ID"].strip()
+          raw_b64 = "".join(os.environ["ASC_KEY_P8_BASE64"].split())
+          if not key_id or not raw_b64:
+              raise SystemExit("ASC_KEY_ID and ASC_KEY_P8_BASE64 must be non-empty")
+          key_bytes = base64.b64decode(raw_b64, validate=True)
+          key_dir = pathlib.Path.home() / ".appstoreconnect" / "private_keys"
+          key_dir.mkdir(parents=True, exist_ok=True)
+          p = key_dir / ("AuthKey_" + key_id + ".p8")
+          p.write_bytes(key_bytes)
+          p.chmod(0o600)
+          PY
+
+      - name: Archive & Export IPA
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          TEAM_TRIM="${APPLE_TEAM_ID//[[:space:]]/}"
+          KEY_TRIM="${ASC_KEY_ID//[[:space:]]/}"
+          ISSUER_TRIM="${ASC_ISSUER_ID//[[:space:]]/}"
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_TRIM}.p8"
+          xcodebuild -project ios/HKEXBuybackApp.xcodeproj \
+            -scheme HKEXBuybackApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/HKEXBuybackApp.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_TRIM" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_TRIM" \
+            -authenticationKeyIssuerID "$ISSUER_TRIM" \
+            archive
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/HKEXBuybackApp.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_TRIM" \
+            -authenticationKeyIssuerID "$ISSUER_TRIM"
+
+      - name: Upload IPA to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          KEY_TRIM="${ASC_KEY_ID//[[:space:]]/}"
+          ISSUER_TRIM="${ASC_ISSUER_ID//[[:space:]]/}"
+          IPA=$(ls "$RUNNER_TEMP/export"/*.ipa | head -n1)
+          xcrun altool --upload-app \
+            --type ios \
+            -f "$IPA" \
+            --apiKey "$KEY_TRIM" \
+            --apiIssuer "$ISSUER_TRIM"
+
+      - name: Clean up ASC API Key
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          KEY_ID_TRIM="$(printf '%s' "${ASC_KEY_ID:-}" | tr -d '[:space:]')"
+          if [ -n "$KEY_ID_TRIM" ]; then
+            rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID_TRIM}.p8"
+          fi

@@ -8,7 +8,7 @@ enum HKEXServiceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noRecentReport:
-            return "最近 15 日內未能找到港交所官方主板回購報告，請檢查網絡或稍後再試。"
+            return "最近 20 日內未能找到港交所官方主板回購報告，請檢查網絡或稍後再試。"
         case .reportNotFound(let date):
             return "登載日 \(date) 並無港交所主板回購報告（可能為週末、公眾假期或尚未公佈）。"
         case .httpError(let code):
@@ -120,15 +120,33 @@ actor HKEXService {
     }
 
     func fetchReport(publishDate: String? = nil, forceRefresh: Bool = false) async throws -> BuybackReportResult {
-        let targetDate: String
         if let publishDate {
-            targetDate = publishDate
-        } else {
-            let dates = await findAvailablePublishDates(limit: 1, maxLookbackDays: 15)
-            guard let latest = dates.first else { throw HKEXServiceError.noRecentReport }
-            targetDate = latest
+            return try await fetchReportForExactDate(publishDate, forceRefresh: forceRefresh)
         }
 
+        let dates = await findAvailablePublishDates(limit: 10, maxLookbackDays: 20)
+        guard !dates.isEmpty else { throw HKEXServiceError.noRecentReport }
+
+        var lastError: Error = HKEXServiceError.noRecentReport
+        for candidateDate in dates {
+            do {
+                return try await fetchReportForExactDate(candidateDate, forceRefresh: forceRefresh)
+            } catch BuybackAnalyzerError.noValidRows,
+                    BIFF8Error.emptyWorkbook,
+                    HKEXServiceError.reportNotFound,
+                    OLE2Error.invalidHeader {
+                // Skip 0-row holiday .xls stubs (e.g., SRRPT20261225.xls) or non-OLE2 HTML error stubs and try the next older date.
+                lastError = HKEXServiceError.noRecentReport
+                continue
+            } catch {
+                lastError = error
+                break
+            }
+        }
+        throw lastError
+    }
+
+    private func fetchReportForExactDate(_ targetDate: String, forceRefresh: Bool) async throws -> BuybackReportResult {
         if !forceRefresh, let cached = reportCache[targetDate] {
             return cached
         }

@@ -153,21 +153,38 @@ struct ProManifest: Codable, Hashable {
         case marketYearly = "market_yearly"
     }
 
+    private enum AltCodingKeys: String, CodingKey {
+        case totalCompanies = "total_companies"
+        case schemaVersion = "schema_version"
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        version = try c.decodeIfPresent(String.self, forKey: .version)
+        let alt = try decoder.container(keyedBy: AltCodingKeys.self)
+        if let v = try c.decodeIfPresent(String.self, forKey: .version) {
+            version = v
+        } else if let sv = try? alt.decodeIfPresent(Int.self, forKey: .schemaVersion) {
+            version = String(sv)
+        } else if let svStr = try alt.decodeIfPresent(String.self, forKey: .schemaVersion) {
+            version = svStr
+        } else {
+            version = nil
+        }
         updatedAtHkt = try c.decodeIfPresent(String.self, forKey: .updatedAtHkt) ?? ""
         latestPublishDate = try c.decodeIfPresent(String.self, forKey: .latestPublishDate)
         latestTradingDate = try c.decodeIfPresent(String.self, forKey: .latestTradingDate) ?? ""
-        totalTradingDays = try c.decodeIfPresent(Int.self, forKey: .totalTradingDays)
-        tradingDates = try c.decodeIfPresent([String].self, forKey: .tradingDates) ?? []
+        let dates = try c.decodeIfPresent([String].self, forKey: .tradingDates) ?? []
+        tradingDates = dates
+        totalTradingDays = try c.decodeIfPresent(Int.self, forKey: .totalTradingDays) ?? (dates.isEmpty ? nil : dates.count)
         if let intYears = try? c.decodeIfPresent([Int].self, forKey: .years) {
             years = intYears
         } else {
             years = [2024, 2025, 2026]
         }
         ledgerShards = try c.decodeIfPresent([String: String].self, forKey: .ledgerShards)
-        companyCount = try c.decodeIfPresent(Int.self, forKey: .companyCount)
+        let cc = try c.decodeIfPresent(Int.self, forKey: .companyCount)
+        let tc = try alt.decodeIfPresent(Int.self, forKey: .totalCompanies)
+        companyCount = cc ?? tc
         totalRecords = try c.decodeIfPresent(Int.self, forKey: .totalRecords)
         fxToHkd = try c.decodeIfPresent([String: Double].self, forKey: .fxToHkd)
         marketMonthly = try c.decodeIfPresent([MarketMonthlyPoint].self, forKey: .marketMonthly) ?? []
@@ -1270,5 +1287,34 @@ enum ProFormatter {
         case "streak_paused": return ("斷纜預警", false, true)
         default: return nil
         }
+    }
+}
+
+// MARK: - Exact 5-Digit Stock Code Search Matcher
+
+enum StockSearchMatcher {
+    static func matches(code: String, nameZh: String, companyEn: String, query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !q.isEmpty else { return true }
+        let paddedCode = pad5(code)
+        if q.count <= 5 && q.allSatisfy({ $0.isASCII && $0.isNumber }) {
+            let paddedQuery = pad5(q)
+            return paddedCode == paddedQuery
+                || nameZh.lowercased().contains(q)
+                || companyEn.lowercased().contains(q)
+        }
+        return paddedCode.contains(q)
+            || nameZh.lowercased().contains(q)
+            || companyEn.lowercased().contains(q)
+    }
+
+    static func pad5(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              trimmed.count < 5,
+              trimmed.allSatisfy({ $0.isASCII && $0.isNumber }) else {
+            return trimmed.lowercased()
+        }
+        return String(repeating: "0", count: 5 - trimmed.count) + trimmed
     }
 }

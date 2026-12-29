@@ -148,10 +148,9 @@ class TestDatabaseIntegrity(unittest.TestCase):
         trading_dates = self.manifest["trading_dates"]
         self.assertGreater(len(trading_dates), 700)
         self.assertTrue(trading_dates[0].startswith("2024-01"))
-        self.assertEqual(trading_dates[-1], "2026-12-23")
-        self.assertNotIn("2026-12-25", trading_dates)
-        self.assertEqual(self.manifest["latest_trading_date"], "2026-12-23")
-        self.assertEqual(self.manifest["latest_publish_date"], "2026-12-24")
+        self.assertEqual(trading_dates[-1], self.manifest["latest_trading_date"])
+        self.assertGreaterEqual(self.manifest["latest_trading_date"], "2026-12-25")
+        self.assertGreaterEqual(self.manifest["latest_publish_date"], "2026-12-28")
         self.assertEqual(self.manifest.get("financial_years_count"), 3)
         self.assertEqual(trading_dates, sorted(set(trading_dates)))
 
@@ -163,7 +162,16 @@ class TestDatabaseIntegrity(unittest.TestCase):
             self.assertEqual(len(shard["columns"]), 15)
             self.assertGreater(len(shard["rows"]), 0)
             self.assertTrue(all(len(r) == 15 for r in shard["rows"]))
-            self.assertFalse(any(r[0] == "2026-12-25" for r in shard["rows"]))
+            # 2026-12-25 is a HK public holiday stub publish_date (never emitted as pd).
+            self.assertFalse(any(r[1] == "2026-12-25" for r in shard["rows"]))
+            if yr == 2026:
+                td_2026_12_25 = [r for r in shard["rows"] if r[0] == "2026-12-25"]
+                self.assertGreater(len(td_2026_12_25), 0)
+                for row in td_2026_12_25:
+                    # Legitimate Mainland A-share RMB buybacks reported in post-holiday SRRPT20261228.xls.
+                    self.assertNotEqual(row[7], "HKD", f"Unexpected HKD row on HK holiday 2026-12-25: {row}")
+                    self.assertEqual(row[7], "RMB", f"Expected RMB A-share row on 2026-12-25: {row}")
+                    self.assertGreaterEqual(row[1], "2026-12-28", f"Unexpected publish_date for 2026-12-25 row: {row}")
 
     def test_three_year_three_statements_all_shards(self) -> None:
         covered_entries = 0
@@ -334,7 +342,8 @@ class TestFastAPIEndpoints(unittest.TestCase):
     def test_v2_endpoints(self) -> None:
         st, manifest = self._get("/api/v2/manifest")
         self.assertEqual(st, 200)
-        self.assertEqual(manifest["latest_trading_date"], "2026-12-23")
+        self.assertGreaterEqual(manifest["latest_trading_date"], "2026-12-25")
+        self.assertGreaterEqual(manifest["latest_publish_date"], "2026-12-28")
 
         st, companies = self._get("/api/v2/companies")
         self.assertEqual(st, 200)
@@ -389,7 +398,7 @@ class TestIOSProjectIntegrity(unittest.TestCase):
         self.assertEqual(dups, {}, f"Duplicate UUIDs in pbxproj: {dups}")
 
         swift_files = sorted(p.name for p in (IOS_DIR / "HKEXBuybackApp").rglob("*.swift"))
-        self.assertEqual(len(swift_files), 19, f"Expected 19 Swift files, found {len(swift_files)}: {swift_files}")
+        self.assertEqual(len(swift_files), 20, f"Expected 20 Swift files, found {len(swift_files)}: {swift_files}")
 
         build_phase_match = re.search(
             r"isa = PBXSourcesBuildPhase;.*?files = \((.*?)\);",
@@ -413,9 +422,11 @@ class TestIOSProjectIntegrity(unittest.TestCase):
             flags=re.S,
         )
         self.assertIsNotNone(res_phase_match)
+        # Keep .storekit out of the shipped app bundle (referenced only via .xcscheme LaunchAction).
         self.assertEqual(
             len(re.findall(r"HKEXBuybackPro\.storekit in Resources", res_phase_match.group(1))),
-            1,
+            0,
+            "HKEXBuybackPro.storekit must NOT be embedded in PBXResourcesBuildPhase",
         )
 
         # Swift label sanity: no stray 五年三表, highlights_5y Codable key preserved
@@ -426,6 +437,124 @@ class TestIOSProjectIntegrity(unittest.TestCase):
             if "highlights_5y" in content:
                 found_highlights_5y = True
         self.assertTrue(found_highlights_5y, "highlights_5y Codable key missing from Swift models")
+
+
+class TestLegalPagesAndPWASearch(unittest.TestCase):
+    def test_legal_and_support_pages_bilingual_disclosures(self) -> None:
+        required_tokens = {
+            "privacy.html": [
+                'name="color-scheme" content="light dark"',
+                'lang="en"',
+                "NSPrivacyTracking",
+                "UserDefaults",
+                "CA92.1",
+                "StoreKit 2",
+                "2026-12-28",
+                "./support.html",
+            ],
+            "terms.html": [
+                'name="color-scheme" content="light dark"',
+                'lang="en"',
+                "3.1.2(c)",
+                "HK$18.00",
+                "HK$168.00",
+                "hk.buyback.pro.monthly.18",
+                "hk.buyback.pro.yearly.168",
+                "stdeula",
+                "非投資建議免責聲明",
+                "Not Investment Advice",
+                "HKEXnews",
+                "Eastmoney",
+                "2026-12-28",
+            ],
+            "support.html": [
+                'name="color-scheme" content="light dark"',
+                'lang="en"',
+                "08:35",
+                "10:05",
+                "18:15",
+                "BGAppRefreshTask",
+                "Restore Purchases",
+                "https://github.com/gemcodex/hkex-buyback-excel/issues",
+                "2026-12-25",
+                "非投資建議免責聲明",
+                "./privacy.html",
+                "./terms.html",
+            ],
+        }
+        for filename, tokens in required_tokens.items():
+            pub_path = PUBLIC_DIR / filename
+            doc_path = DOCS_DIR / filename
+            self.assertTrue(pub_path.exists(), f"Missing {pub_path}")
+            self.assertTrue(doc_path.exists(), f"Missing {doc_path}")
+            pub_bytes = pub_path.read_bytes()
+            self.assertEqual(pub_bytes, doc_path.read_bytes(), f"{filename} differs between pwa/public and docs")
+            text = pub_bytes.decode("utf-8")
+            for token in tokens:
+                self.assertIn(token, text, f"Missing required disclosure {token!r} in {filename}")
+
+    def test_pwa_search_fixes_leading_zero_substring_bug(self) -> None:
+        app_js = (PUBLIC_DIR / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn('.replace(/^0+/, "").includes(stripped)', app_js)
+        self.assertNotIn('const stripped = q.replace(/^0+/, "");', app_js)
+        self.assertIn("function matchesStockQuery(", app_js)
+        self.assertGreaterEqual(len(re.findall(r"\bmatchesStockQuery\(", app_js)), 4)
+
+        index_html = (PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
+        sw_js = (PUBLIC_DIR / "sw.js").read_text(encoding="utf-8")
+        self.assertIn("app.js?v=6", index_html)
+        self.assertIn("styles.css?v=6", index_html)
+        self.assertIn('CACHE_NAME = "hkex-buyback-pwa-v6"', sw_js)
+        self.assertIn("app.js?v=6", sw_js)
+
+        fn_match = re.search(
+            r"(function normCode\(c\)\s*\{.*?\n  \}\n\n  function matchesStockQuery\(.*?\n  \})",
+            app_js,
+            flags=re.S,
+        )
+        self.assertIsNotNone(fn_match, "Could not extract normCode/matchesStockQuery from app.js")
+        js_check = fn_match.group(1) + """
+const fs = require("fs");
+const companies = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const codes = (q, incCur = false) => companies.filter((c) => matchesStockQuery(c, q, incCur)).map((c) => c.code);
+const synthetic = [
+  { code: "00001", name_zh: "長和", company_en: "CKH HOLDINGS", currency: "HKD" },
+  { code: "00005", name_zh: "匯豐控股", company_en: "HSBC HOLDINGS", currency: "HKD" },
+  { code: "00700", name_zh: "騰訊控股", company_en: "TENCENT", currency: "HKD" },
+  { code: "01361", name_zh: "361度", company_en: "361 DEGREES", currency: "HKD" },
+  { code: "00358", name_zh: "江西銅業", company_en: "JIANGXI COPPER", currency: "RMB" },
+];
+const sc = (q, incCur = false) => synthetic.filter((c) => matchesStockQuery(c, q, incCur)).map((c) => c.code);
+console.log(JSON.stringify({
+  db_00005: codes("00005"),
+  db_00001: codes("00001"),
+  db_700: codes("700"),
+  db_hsbc: codes("HSBC"),
+  db_tencent_zh: codes("騰訊"),
+  syn_00001: sc("00001"),
+  syn_361: sc("361"),
+  syn_rmb_cur: sc("RMB", true),
+  syn_rmb_nocur: sc("RMB", false),
+  empty_match: matchesStockQuery(synthetic[0], "   "),
+}));
+"""
+        proc = subprocess.run(
+            ["node", "-e", js_check, str(DB_DIR / "companies.json")],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        res = json.loads(proc.stdout)
+        self.assertEqual(res["db_00005"], ["00005"])
+        self.assertEqual(res["db_00001"], [])
+        self.assertEqual(res["db_700"], ["00700"])
+        self.assertEqual(res["db_hsbc"], ["00005"])
+        self.assertEqual(res["db_tencent_zh"], ["00700"])
+        self.assertEqual(res["syn_00001"], ["00001"])
+        self.assertEqual(res["syn_361"], ["01361"])
+        self.assertEqual(res["syn_rmb_cur"], ["00358"])
+        self.assertEqual(res["syn_rmb_nocur"], [])
+        self.assertTrue(res["empty_match"])
 
 
 if __name__ == "__main__":
