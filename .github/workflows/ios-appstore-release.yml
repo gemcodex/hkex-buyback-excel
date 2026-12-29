@@ -12,17 +12,17 @@ on:
       macos_runner:
         description: 'GitHub-hosted macOS runner label (macos-latest / macos-26 / macos-26-intel / macos-15)'
         required: false
-        default: 'macos-latest'
+        default: 'macos-26-intel'
         type: string
 
 concurrency:
-  group: ios-appstore-release-${{ github.ref }}-${{ inputs.macos_runner || 'macos-latest' }}
+  group: ios-appstore-release-${{ github.ref }}-${{ inputs.macos_runner || 'macos-26-intel' }}
   cancel-in-progress: true
 
 jobs:
   xcode-build-verify:
     name: Xcode Simulator Build (Debug + Release)
-    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
+    runs-on: ${{ inputs.macos_runner || 'macos-26-intel' }}
     timeout-minutes: 25
     steps:
       - name: Checkout repository
@@ -85,7 +85,7 @@ jobs:
 
   appstore-archive-upload:
     name: Archive, Export & Upload to App Store Connect
-    runs-on: ${{ inputs.macos_runner || 'macos-latest' }}
+    runs-on: ${{ inputs.macos_runner || 'macos-26-intel' }}
     needs: check-asc-secrets
     if: needs.check-asc-secrets.outputs.ready == 'true'
     timeout-minutes: 30

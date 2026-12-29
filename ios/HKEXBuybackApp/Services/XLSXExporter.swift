@@ -301,7 +301,7 @@ enum XLSXExporter {
             items.append(("\(s.currency)回購總代價", s.totalAmount))
             items.append(("\(s.currency)回購股數", s.totalShares))
         }
-        items.append(contentsOf: [
+        let extraItems: [(String, Any)] = [
             ("繁中名稱缺口", report.qa.missingZhNames),
             ("最高價≥最低價異常", report.qa.highLtLowErrors),
             ("VWAP範圍例外", report.qa.vwapExceptionCount),
@@ -312,7 +312,8 @@ enum XLSXExporter {
             ("百分比格式異常", report.qa.pctFormatAnomaly),
             ("分析表欄數", "A:M共13欄；N/O永久取消"),
             ("補報處理", "官方原始資料完整保留；前三張分析表只納入目標交易日。"),
-        ])
+        ]
+        items.append(contentsOf: extraItems)
 
         var xml = """
         <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
