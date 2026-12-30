@@ -46,6 +46,7 @@ jobs:
             -scheme HKEXBuybackApp \
             -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
@@ -55,8 +56,34 @@ jobs:
             -scheme HKEXBuybackApp \
             -destination 'generic/platform=iOS Simulator' \
             -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Package iOS Simulator Preview Bundle
+        run: |
+          OUT="$RUNNER_TEMP/simulator-preview"
+          mkdir -p "$OUT/Release" "$OUT/Debug"
+          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphonesimulator/HKEXBuybackApp.app" "$OUT/Release/"
+          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/HKEXBuybackApp.app" "$OUT/Debug/"
+          cp ios/HKEXBuybackApp/HKEXBuybackPro.storekit "$OUT/"
+          cat <<'TXT' > "$OUT/INSTALL_ON_MAC_SIMULATOR.txt"
+          港股回購 Pro v2.1.0 — macOS iOS Simulator 免簽署預覽包
+          =====================================================
+          1. 在 Mac 開啟 Xcode → iOS Simulator（或執行 open -a Simulator）。
+          2. 將 Release/HKEXBuybackApp.app 直接拖入 Simulator 視窗，或執行：
+             xcrun simctl install booted Release/HKEXBuybackApp.app
+             xcrun simctl launch booted hk.investor.HKEXBuybackMonitor
+          3. 如需測試「預覽 Pro 模式」開關（#if DEBUG），改裝 Debug/HKEXBuybackApp.app。
+          4. 如需以 StoreKit 2 測試 HK$18/月與 HK$168/年訂閱，請於 Xcode 開啟專案並掛載 HKEXBuybackPro.storekit。
+          TXT
+
+      - name: Upload iOS Simulator Preview Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HKEXBuybackApp-iOS-Simulator-Preview
+          path: ${{ runner.temp }}/simulator-preview/
+          retention-days: 30
 
   check-asc-secrets:
     name: Check App Store Connect Secrets

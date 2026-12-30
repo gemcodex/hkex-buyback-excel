@@ -43,6 +43,8 @@
       window.location.hostname.endsWith(".github.io") ||
       window.location.pathname.includes("/docs/"),
     proMode: loadProMode(), // "pro" (default 7-day trial preview) | "free"
+    selectedPlan: "yearly", // "yearly" (HK$168/年) | "monthly" (HK$18/月)
+    offerCodeNote: "",
     watchlist: loadWatchlist(),
 
     // Cloud v2 DB
@@ -2829,29 +2831,59 @@
       if (t === "light" || t === "dark") storedTheme = t;
     } catch (_) {}
 
+    const isYearly = state.selectedPlan !== "monthly";
     body.innerHTML = `
       <div class="pro-hero-card">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
           <div>
-            <span class="pill" style="background:rgba(246,211,101,0.22);color:#f6d365">♛ 港股回購 PRO</span>
-            <h2 style="font-size:22px;font-weight:800;margin-top:6px">機構級港股回購與三年三表終端</h2>
+            <span class="pill" style="background:rgba(246,211,101,0.22);color:#f6d365">♛ 港股回購 PRO · v2.1</span>
+            <h2 style="font-size:21px;font-weight:800;margin-top:6px">機構級港股回購與三年三表終端</h2>
           </div>
           <div style="text-align:right" class="tabular">
-            <div class="pro-price-big">HK$18<span style="font-size:14px;font-weight:600">/月</span></div>
-            <div class="muted" style="font-size:11.5px">7 天免費試用 · 隨時取消</div>
+            <div class="pro-price-big">${isYearly ? 'HK$168<span style="font-size:13px;font-weight:600">/年</span>' : 'HK$18<span style="font-size:13px;font-weight:600">/月</span>'}</div>
+            <div class="muted" style="font-size:11.5px;color:rgba(255,255,255,0.82)">${isYearly ? "折合 HK$14/月 · 省 22%" : "彈性按月訂閱"} · 首 7 日免費試用</div>
           </div>
         </div>
-        <p class="muted" style="margin:0;font-size:13px">零廣告、無彈窗。一次解鎖 2024–2026 完整歷史時序、T vs T-1 / 5日 / 20日 / 自選雙日異動雷達、4 大大師選股策略、全港股三年三表財報與即時疊加估值。</p>
+        <div class="plan-grid tabular" role="radiogroup" aria-label="訂閱方案">
+          <button type="button" class="plan-card ${isYearly ? "active" : ""}" data-action="select-plan" data-plan="yearly" role="radio" aria-checked="${isYearly}">
+            <span class="plan-badge">省 22%</span>
+            <div class="plan-title">年費方案</div>
+            <div class="plan-price">HK$168<span>/年</span></div>
+            <div class="plan-sub">折合 HK$14/月 · 7 日試用</div>
+          </button>
+          <button type="button" class="plan-card ${!isYearly ? "active" : ""}" data-action="select-plan" data-plan="monthly" role="radio" aria-checked="${!isYearly}">
+            <div class="plan-title">月費方案</div>
+            <div class="plan-price">HK$18<span>/月</span></div>
+            <div class="plan-sub">隨時取消 · 7 日試用</div>
+          </button>
+        </div>
+        <p class="muted" style="margin:0;font-size:12.5px;color:rgba(255,255,255,0.85)">零廣告、無追蹤。解鎖 2024–2026 完整歷史時序、T vs T-1 / 5日 / 20日 / 自選雙日異動雷達、4 大策略選股、全港股三年三表財報與即時疊加估值。</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-gold" data-action="open-pro-dialog">${isPro() ? "Pro 體驗中 · 管理方案" : "開始 7 天免費試用"}</button>
+          <button type="button" class="btn btn-gold" data-action="open-pro-dialog">${isPro() ? "Pro 體驗中 · 管理方案" : `免費試用 7 日，其後 ${isYearly ? "HK$168/年" : "HK$18/月"}`}</button>
           <button type="button" class="btn" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff" data-action="restore-pro">恢復購買</button>
+          <button type="button" class="btn" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff" data-action="focus-offer-code">兌換優惠碼</button>
         </div>
       </div>
 
       <div class="card">
         <div class="section-head">
           <div>
-            <h3 class="section-title">Free vs Pro（HK$18/月）預覽切換</h3>
+            <h3 class="section-title">🔔 每日背景自動刷新與通知預覽</h3>
+            <div class="section-sub">對應 iOS 原生 BGAppRefreshTask · 自選股本機通知（零伺服器追蹤）</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" data-action="test-push-notif">模擬推送通知</button>
+        </div>
+        <div class="offer-row">
+          <input id="offer-code-input" class="offer-input" type="text" placeholder="輸入測試優惠碼（例：HKEXPRO7）" autocomplete="off" />
+          <button type="button" class="btn btn-sm" data-action="redeem-offer-code">兌換預覽</button>
+        </div>
+        ${state.offerCodeNote ? `<div class="muted" style="font-size:12px;margin-top:6px;color:var(--green)">${escapeHtml(state.offerCodeNote)}</div>` : ""}
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Free vs Pro（HK$18/月 · HK$168/年）預覽切換</h3>
             <div class="section-sub">預設為「7天免費試用 / Pro 已啟用」，可隨時切換比較免費版權限</div>
           </div>
         </div>
@@ -2861,7 +2893,7 @@
           <button type="button" data-action="open-pro-dialog">訂閱說明</button>
         </div>
         <div class="compare-grid pro-compare-grid" style="margin-top:4px">
-          <div class="compare-row compare-head"><div>功能</div><div>免費版</div><div>Pro (HK$18/月)</div></div>
+          <div class="compare-row compare-head"><div>功能</div><div>免費版</div><div>Pro 方案</div></div>
           ${[
             ["總覽 + 6 分頁中文 Excel", "完整開放", "完整開放"],
             ["T vs T-1 異動雷達", "前 3 隻預覽", "全市場無限"],
@@ -2925,6 +2957,19 @@
           <div class="score-tile"><span class="score-k">三年三表覆蓋</span><span class="score-v" style="font-size:13.5px">${fmtInt(m?.financials_covered || 0)} / ${fmtInt(m?.total_companies || 0)}</span></div>
         </div>
         <div class="muted" style="font-size:11px">匯率基準：1 RMB ≈ ${Number(state.fxToHkd.RMB || 1.08).toFixed(4)} HKD · 1 USD ≈ ${Number(state.fxToHkd.USD || 7.78).toFixed(4)} HKD · 1 GBP ≈ ${Number(state.fxToHkd.GBP || 9.85).toFixed(4)} HKD</div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">App Store 合規與免責聲明</h3>
+        <div class="legal-links-row">
+          <a href="./privacy.html" target="_blank" rel="noopener">私隱政策</a>
+          <a href="./terms.html" target="_blank" rel="noopener">使用條款 (EULA)</a>
+          <a href="./support.html" target="_blank" rel="noopener">技術支援</a>
+          <a href="./preview.html" target="_blank" rel="noopener">iPhone 外框預覽台</a>
+        </div>
+        <p class="muted" style="font-size:11.5px;margin:6px 0 0;line-height:1.5">
+          訂閱確認後將向 Apple 帳戶扣款；除非於當前週期結束前至少 24 小時關閉自動續訂，否則將自動續期。合資格新訂戶享首 7 日免費試用，價格視各國家／地區 App Store 而定。本工具整理之公開 HKEXnews 數據僅供研究參考，不構成任何投資建議。
+        </p>
       </div>
     `;
   }
@@ -3177,30 +3222,50 @@
   function openProDialog() {
     const body = document.getElementById("pro-dialog-body");
     if (!body || !proDialog) return;
+    const isYearly = state.selectedPlan !== "monthly";
     body.innerHTML = `
       <div class="dialog-head">
-        <h2 id="pro-dialog-title" style="font-size:18px;font-weight:800">♛ 港股回購 Pro</h2>
+        <h2 id="pro-dialog-title" style="font-size:18px;font-weight:800">♛ 港股回購 Pro · v2.1</h2>
         <button type="button" class="dialog-close" data-action="close-dialog" aria-label="關閉">×</button>
       </div>
-      <div style="background:linear-gradient(135deg,#0e2c49,#18446c);color:#fff;padding:16px;border-radius:14px">
-        <div style="font-size:28px;font-weight:800" class="tabular">HK$18<span style="font-size:13px;font-weight:600"> / 月</span></div>
-        <div style="font-size:12px;opacity:.85;margin-top:2px">首 7 天免費試用 · iOS App Store 自動續訂 · 網頁版預覽免費開放</div>
+      <div style="background:linear-gradient(135deg,#0e2c49,#18446c);color:#fff;padding:15px;border-radius:14px">
+        <div style="font-size:26px;font-weight:800" class="tabular">${isYearly ? 'HK$168<span style="font-size:13px;font-weight:600"> / 年</span>' : 'HK$18<span style="font-size:13px;font-weight:600"> / 月</span>'}</div>
+        <div style="font-size:12px;opacity:.88;margin-top:2px">${isYearly ? "折合 HK$14/月（省 22%）· " : ""}首 7 天免費試用 · iOS App Store 自動續訂 · 網頁版預覽免費開放</div>
+        <div class="plan-grid tabular" style="margin-top:10px" role="radiogroup" aria-label="選擇方案">
+          <button type="button" class="plan-card ${isYearly ? "active" : ""}" data-action="select-plan-dialog" data-plan="yearly" role="radio" aria-checked="${isYearly}">
+            <span class="plan-badge">省 22%</span>
+            <div class="plan-title">年費</div>
+            <div class="plan-price">HK$168<span>/年</span></div>
+            <div class="plan-sub">7 日試用</div>
+          </button>
+          <button type="button" class="plan-card ${!isYearly ? "active" : ""}" data-action="select-plan-dialog" data-plan="monthly" role="radio" aria-checked="${!isYearly}">
+            <div class="plan-title">月費</div>
+            <div class="plan-price">HK$18<span>/月</span></div>
+            <div class="plan-sub">7 日試用</div>
+          </button>
+        </div>
       </div>
-      <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text-2);display:flex;flex-direction:column;gap:5px">
+      <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-2);display:flex;flex-direction:column;gap:4px">
         <li>解鎖 2024–2026 完整回購異動雷達（5日 / 20日 / 自選雙日）</li>
         <li>解鎖四大選股策略、16 項多因子篩選器與 CSV 匯出</li>
         <li>解鎖全港股回購公司「三年三表」與逐日交易明細</li>
-        <li>零廣告、每日自動更新港交所官方報告與即時疊加報價</li>
+        <li>零廣告、每日背景自動更新港交所報告與自選股通知</li>
       </ul>
       <div style="display:flex;flex-direction:column;gap:8px">
         <button type="button" class="btn btn-gold" data-action="activate-pro-demo">
-          ${isPro() ? "✓ 已啟用 Pro 試用體驗" : "立即啟用 7 天免費試用（預覽模擬）"}
+          ${isPro() ? "✓ 已啟用 Pro 試用體驗" : `模擬 StoreKit 2 試用 7 日（其後 ${isYearly ? "HK$168/年" : "HK$18/月"}）`}
         </button>
         <div style="display:flex;gap:8px">
           <button type="button" class="btn" style="flex:1" data-action="switch-free-demo">切換免費版預覽</button>
           <button type="button" class="btn" style="flex:1" data-action="close-dialog">稍後再說</button>
         </div>
       </div>
+      <div class="legal-links-row" style="justify-content:center;font-size:11.5px;padding-top:2px">
+        <a href="./privacy.html" target="_blank" rel="noopener">私隱政策</a>
+        <a href="./terms.html" target="_blank" rel="noopener">使用條款 (EULA)</a>
+        <a href="./support.html" target="_blank" rel="noopener">技術支援</a>
+      </div>
+      <div class="muted" style="font-size:10.5px;line-height:1.45;text-align:center">公開數據僅供研究參考，不構成投資建議。</div>
     `;
     if (!proDialog.open) proDialog.showModal();
   }
@@ -3464,10 +3529,47 @@
       actEl.closest("dialog")?.close();
       return;
     }
+    if (act === "select-plan") {
+      state.selectedPlan = actEl.dataset.plan === "monthly" ? "monthly" : "yearly";
+      renderMembershipPane();
+      return;
+    }
+    if (act === "select-plan-dialog") {
+      state.selectedPlan = actEl.dataset.plan === "monthly" ? "monthly" : "yearly";
+      openProDialog();
+      return;
+    }
+    if (act === "focus-offer-code") {
+      const inp = document.getElementById("offer-code-input");
+      if (inp) {
+        inp.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => inp.focus(), 200);
+      }
+      return;
+    }
+    if (act === "redeem-offer-code") {
+      const inp = document.getElementById("offer-code-input");
+      const code = (inp?.value || "").trim().toUpperCase();
+      if (!code) {
+        showToast("請先輸入優惠碼（測試可用 HKEXPRO7）");
+        inp?.focus();
+        return;
+      }
+      saveProMode("pro");
+      state.offerCodeNote = `✓ 已於預覽模式模擬兌換「${code}」，解鎖 Pro 完整功能（正式版經 App Store Offer Codes 驗證）。`;
+      showToast(`✓ 已模擬兌換優惠碼 ${code}`);
+      renderCurrentView();
+      return;
+    }
+    if (act === "test-push-notif") {
+      triggerSimulatedPushNotification();
+      return;
+    }
     if (act === "activate-pro-demo") {
       saveProMode("pro");
       proDialog?.close();
-      showToast("✓ 已啟用 Pro 試用模式（HK$18/月預覽）");
+      const label = state.selectedPlan === "monthly" ? "HK$18/月" : "HK$168/年";
+      showToast(`✓ 已啟用 Pro 試用模式（${label} 預覽）`);
       renderCurrentView();
       return;
     }
@@ -3573,6 +3675,76 @@
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
+
+  // Simulated iOS BGAppRefreshTask / Watchlist Push Notification Banner (Preview)
+  let pushBannerTimer = null;
+  function triggerSimulatedPushNotification() {
+    let banner = document.getElementById("ios-push-banner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "ios-push-banner";
+      banner.className = "ios-push-banner";
+      banner.setAttribute("role", "status");
+      banner.setAttribute("aria-live", "polite");
+      banner.innerHTML = `
+        <img src="./icon.svg" alt="" class="ios-push-ico" />
+        <div class="ios-push-body">
+          <div class="ios-push-top"><span>港股回購 PRO</span><span>剛剛</span></div>
+          <div class="ios-push-title" id="ios-push-title"></div>
+          <div class="ios-push-msg" id="ios-push-msg"></div>
+        </div>
+      `;
+      banner.addEventListener("click", () => {
+        banner.classList.remove("show");
+        navigateTo("diff");
+      });
+      document.body.appendChild(banner);
+    }
+    const m = state.manifest;
+    const watchedFirst = [...state.watchlist].map((k) => state.companyMap.get(k)).find(Boolean);
+    const joinedCnt = state.diffLatest?.t_vs_t1?.newly_joined?.length || 0;
+    const td = m?.latest_trading_date || "最新交易日";
+    const titleEl = document.getElementById("ios-push-title");
+    const msgEl = document.getElementById("ios-push-msg");
+    if (titleEl) {
+      titleEl.textContent = watchedFirst
+        ? `自選股更新：${watchedFirst.code} ${watchedFirst.name_zh || ""}`
+        : `港交所已更新（${td}）`;
+    }
+    if (msgEl) {
+      const amtTxt = watchedFirst && isNum(watchedFirst.buyback_latest_hkd) && watchedFirst.buyback_latest_hkd > 0
+        ? `當日回購 ${fmtMoneyYi(watchedFirst.buyback_latest_hkd)} · `
+        : "";
+      msgEl.textContent = `${amtTxt}偵測到 ${joinedCnt} 家新加入／重啟回購，輕觸查看異動雷達。`;
+    }
+    banner.classList.remove("show");
+    void banner.offsetWidth;
+    banner.classList.add("show");
+    clearTimeout(pushBannerTimer);
+    pushBannerTimer = setTimeout(() => banner.classList.remove("show"), 5500);
+  }
+
+  // Same-origin postMessage bridge for preview.html interactive iPhone studio
+  window.addEventListener("message", (e) => {
+    if (e.origin !== window.location.origin) return;
+    const data = e.data;
+    if (!data || data.type !== "hkex-preview-cmd") return;
+    if (data.cmd === "navigate" && ["overview", "diff", "screener", "company", "pro"].includes(data.value)) {
+      if (data.value === "pro") {
+        navigateTo("pro", { proSubTab: "membership" });
+      } else {
+        navigateTo(data.value);
+      }
+    } else if (data.cmd === "pro-mode" && (data.value === "pro" || data.value === "free")) {
+      saveProMode(data.value);
+      showToast(isPro() ? "♛ 已切換為 Pro 完整體驗" : "🔒 已切換為免費版權限閘門預覽");
+      renderCurrentView();
+    } else if (data.cmd === "theme") {
+      toggleThemeTwoState();
+    } else if (data.cmd === "test-push") {
+      triggerSimulatedPushNotification();
+    }
+  });
 
   // Boot
   updateGlobalProChrome();

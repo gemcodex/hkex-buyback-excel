@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>港股回購 Pro v2.1.0｜iPhone 實機互動預覽台</title>
+  <meta name="description" content="於瀏覽器直接預覽港股回購 Pro v2.1.0 收費 iOS App（含 620 間公司完整真實資料庫、StoreKit 2 雙方案預覽、背景通知模擬及 iOS Simulator 原生包下載）。" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08121f;
+      --bg-2: #0f2035;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f1f5f9;
+      --muted: #9fb2c8;
+      --gold: #f6d365;
+      --gold-ink: #0d2640;
+      --blue: #58a6ff;
+      --green: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Helvetica Neue", sans-serif;
+      background: radial-gradient(circle at 18% 12%, #163a5f 0%, var(--bg) 52%, #050b14 100%);
+      color: var(--text);
+      padding: 20px 18px 36px;
+    }
+    .studio {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 430px) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .phone-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 18px;
+    }
+    .iphone-bezel {
+      position: relative;
+      width: 413px;
+      max-width: 100%;
+      padding: 10px;
+      border-radius: 54px;
+      background: linear-gradient(145deg, #3c4654 0%, #171c23 40%, #2b3340 100%);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.22),
+        0 28px 80px rgba(0, 0, 0, 0.65),
+        inset 0 2px 4px rgba(255, 255, 255, 0.2);
+    }
+    .iphone-screen {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 393px;
+      max-width: 100%;
+      height: 852px;
+      border-radius: 44px;
+      overflow: hidden;
+      background: #f2f4f7;
+      transition: background 0.2s ease;
+    }
+    .iphone-screen.is-dark { background: #0b1523; }
+    .ios-statusbar {
+      position: relative;
+      flex: 0 0 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 24px 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #0f172a;
+      background: #ffffff;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+      user-select: none;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .iphone-screen.is-dark .ios-statusbar {
+      background: #111c2d;
+      color: #f1f5f9;
+      border-bottom-color: rgba(255, 255, 255, 0.06);
+    }
+    .ios-statusbar-icons {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.88;
+      letter-spacing: 0.02em;
+    }
+    .dynamic-island {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 106px;
+      height: 26px;
+      border-radius: 999px;
+      background: #000;
+      z-index: 20;
+      pointer-events: none;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .home-indicator {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 128px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 20;
+      pointer-events: none;
+    }
+    .iphone-screen.is-dark .home-indicator { background: rgba(255, 255, 255, 0.35); }
+    .iphone-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      border: 0;
+      display: block;
+      background: #f2f4f7;
+    }
+    .stage-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .panel-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hero {
+      padding: 22px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(24, 68, 108, 0.72), rgba(12, 32, 56, 0.78));
+      border: 1px solid var(--border);
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(246, 211, 101, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(246, 211, 101, 0.35);
+    }
+    .badge-green {
+      background: rgba(63, 185, 80, 0.15);
+      color: #6ee787;
+      border-color: rgba(63, 185, 80, 0.35);
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 800;
+    }
+    .hero p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    .mobile-cta {
+      display: none;
+      margin-top: 14px;
+    }
+    .card {
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+    .card-sub {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .ctrl-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 13px;
+      border-radius: 11px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); }
+    .btn:active { transform: translateY(1px); }
+    .btn-gold {
+      background: var(--gold);
+      color: var(--gold-ink);
+      border-color: var(--gold);
+    }
+    .btn-gold:hover { background: #ffe082; border-color: #ffe082; }
+    .btn-active {
+      background: rgba(88, 166, 255, 0.22);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .guide-item {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .guide-item strong { color: #fff; }
+    .guide-item span { color: var(--muted); }
+    .legal-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .legal-links a { color: var(--blue); text-decoration: none; }
+    .legal-links a:hover { text-decoration: underline; }
+    @media (max-width: 920px) {
+      .studio { grid-template-columns: 1fr; }
+      .phone-stage { position: static; order: 2; }
+      .iphone-bezel { width: min(413px, 100%); }
+      .iphone-screen { width: 100%; height: min(82vh, 800px); }
+      .mobile-cta { display: flex; flex-wrap: wrap; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="studio">
+    <section class="phone-stage" aria-label="iPhone 16 Pro 實機外框預覽">
+      <div class="iphone-bezel">
+        <div class="iphone-screen" id="iphone-screen">
+          <div class="ios-statusbar" aria-hidden="true">
+            <span>9:41</span>
+            <div class="dynamic-island"></div>
+            <span class="ios-statusbar-icons">5G · 100%</span>
+          </div>
+          <iframe id="iphone-frame" class="iphone-frame" src="./index.html" title="港股回購 Pro v2.1.0 iPhone 預覽"></iframe>
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="stage-note">實時載入完整港交所 2024–2026 回購資料庫（iPhone 393×852 邏輯解像度）</div>
+    </section>
+
+    <section class="panel-col">
+      <header class="hero">
+        <div class="badge-row">
+          <span class="badge">♛ 港股回購 Pro · v2.1.0</span>
+          <span class="badge badge-green">● 每日自動更新</span>
+        </div>
+        <h1>iPhone App 實機互動預覽台</h1>
+        <p>免簽署、免安裝 TestFlight，直接在瀏覽器實測收費 iOS App 的完整功能：T vs T-1／5日／20日異動雷達、精準 5 位股號篩選、三年三表直向財報、6 分頁中文 Excel、StoreKit 2 雙方案訂閱（HK$18/月 · HK$168/年）及背景更新通知。</p>
+        <div class="mobile-cta">
+          <a href="./index.html" class="btn btn-gold">📱 全螢幕開啟 App 預覽</a>
+          <a href="https://github.com/gemcodex/hkex-buyback-excel/actions/workflows/ios-appstore-release.yml" target="_blank" rel="noopener" class="btn">⬇ Simulator 原生包</a>
+        </div>
+      </header>
+
+      <div class="card">
+        <h2>1. 即時操控 iPhone 畫面（5 大分頁）</h2>
+        <p class="card-sub">點擊下方按鈕直接切換左側 iPhone 畫面分頁，亦可直接在手機螢幕內滑動、搜尋（試輸入 <code>00005</code> 或 <code>騰訊</code>）與點擊星號加入自選。</p>
+        <div class="ctrl-grid" id="tab-controls">
+          <button type="button" class="btn btn-active" data-cmd="navigate" data-val="overview">📊 總覽</button>
+          <button type="button" class="btn" data-cmd="navigate" data-val="diff">⚡ 異動對比</button>
+          <button type="button" class="btn" data-cmd="navigate" data-val="screener">🔍 篩選搜尋</button>
+          <button type="button" class="btn" data-cmd="navigate" data-val="company">📑 三年三表</button>
+          <button type="button" class="btn" data-cmd="navigate" data-val="pro">♛ 報表與 Pro</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. 權限閘門、通知與外觀模擬</h2>
+        <p class="card-sub">即時比較免費版與付費 Pro（HK$18/月 · HK$168/年，首 7 日試用）的解鎖差異，並預覽 iOS 原生 <code>BGAppRefreshTask</code> 推送橫幅。</p>
+        <div class="ctrl-grid">
+          <button type="button" class="btn btn-gold" id="btn-mode-pro" data-cmd="pro-mode" data-val="pro">♛ Pro 已啟用</button>
+          <button type="button" class="btn" id="btn-mode-free" data-cmd="pro-mode" data-val="free">🔒 免費版預覽</button>
+          <button type="button" class="btn" data-cmd="test-push" data-val="1">🔔 模擬推送通知</button>
+          <button type="button" class="btn" data-cmd="theme" data-val="toggle">🌓 切換深／淺色</button>
+          <a href="./index.html" target="_blank" rel="noopener" class="btn">↗ 全螢幕開啟</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. 三種預覽／實機安裝途徑</h2>
+        <ul class="guide-list">
+          <li class="guide-item">
+            <strong>iPhone 實機免電腦安裝（推薦）</strong><br />
+            <span>以 iPhone Safari 開啟 <code>https://gemcodex.github.io/hkex-buyback-excel/</code> → 點擊底部「分享」→「加入主畫面」，即以獨立全螢幕 App 模式使用每日自動更新資料庫。</span>
+          </li>
+          <li class="guide-item">
+            <strong>macOS iOS Simulator 原生 SwiftUI <code>.app</code> 預覽包</strong><br />
+            <span>無須付費簽署或 Apple Developer 密鑰。前往 GitHub Actions 最新成功 Run 的 <strong>Artifacts</strong> 下載 <code>HKEXBuybackApp-iOS-Simulator-Preview.zip</code>，解壓後將 <code>Release/HKEXBuybackApp.app</code> 直接拖入 Simulator 視窗即可執行。</span><br />
+            <div style="margin-top:8px">
+              <a class="btn btn-gold" href="https://github.com/gemcodex/hkex-buyback-excel/actions/workflows/ios-appstore-release.yml" target="_blank" rel="noopener">⬇ 下載 Xcode 編譯 Simulator 預覽包</a>
+            </div>
+          </li>
+          <li class="guide-item">
+            <strong>App Store 審核合規法務頁（已上線）</strong><br />
+            <div class="legal-links" style="margin-top:6px">
+              <a href="./privacy.html" target="_blank" rel="noopener">私隱政策 (Privacy)</a>
+              <a href="./terms.html" target="_blank" rel="noopener">使用條款 (EULA)</a>
+              <a href="./support.html" target="_blank" rel="noopener">技術支援 (Support)</a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const screen = document.getElementById("iphone-screen");
+      const frame = document.getElementById("iphone-frame");
+      const tabButtons = document.querySelectorAll('#tab-controls [data-cmd="navigate"]');
+      const btnPro = document.getElementById("btn-mode-pro");
+      const btnFree = document.getElementById("btn-mode-free");
+
+      function sendCmd(cmd, value) {
+        if (!frame || !frame.contentWindow) return;
+        frame.contentWindow.postMessage({ type: "hkex-preview-cmd", cmd, value }, window.location.origin);
+      }
+
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-cmd]");
+        if (!btn) return;
+        const cmd = btn.dataset.cmd;
+        const val = btn.dataset.val;
+        if (cmd === "navigate") {
+          tabButtons.forEach((b) => b.classList.toggle("btn-active", b === btn));
+        } else if (cmd === "pro-mode") {
+          btnPro?.classList.toggle("btn-gold", val === "pro");
+          btnFree?.classList.toggle("btn-gold", val === "free");
+        } else if (cmd === "theme") {
+          screen?.classList.toggle("is-dark");
+        }
+        sendCmd(cmd, val);
+      });
+    })();
+  </script>
+</body>
+</html>

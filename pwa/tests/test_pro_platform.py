@@ -502,10 +502,10 @@ class TestLegalPagesAndPWASearch(unittest.TestCase):
 
         index_html = (PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
         sw_js = (PUBLIC_DIR / "sw.js").read_text(encoding="utf-8")
-        self.assertIn("app.js?v=6", index_html)
-        self.assertIn("styles.css?v=6", index_html)
-        self.assertIn('CACHE_NAME = "hkex-buyback-pwa-v6"', sw_js)
-        self.assertIn("app.js?v=6", sw_js)
+        self.assertIn("app.js?v=7", index_html)
+        self.assertIn("styles.css?v=7", index_html)
+        self.assertIn('CACHE_NAME = "hkex-buyback-pwa-v7"', sw_js)
+        self.assertIn("app.js?v=7", sw_js)
 
         fn_match = re.search(
             r"(function normCode\(c\)\s*\{.*?\n  \}\n\n  function matchesStockQuery\(.*?\n  \})",
